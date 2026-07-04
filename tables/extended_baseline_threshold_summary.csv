@@ -1,0 +1,6 @@
+profile,threshold,replicates,blocked_risk_share_mean,blocked_risk_share_sd,blocked_risk_share_p05,blocked_risk_share_p95,escaped_risk_share_mean,escaped_risk_share_sd,escaped_risk_share_p05,escaped_risk_share_p95,bad_block_rate_mean,bad_block_rate_sd,bad_block_rate_p05,bad_block_rate_p95,change_recall_mean,change_recall_sd,change_recall_p05,change_recall_p95,blocked_changes_mean,blocked_changes_sd,blocked_changes_p05,blocked_changes_p95
+baseline,3,60,0.9975,0.0013,0.9955,0.9994,0.0025,0.0013,0.0006,0.0045,0.027,0.0098,0.0125,0.045,0.9932,0.0031,0.9887,0.9984,643.8667,14.1333,621.0,671.1
+baseline,5,60,0.993,0.0023,0.9883,0.9958,0.007,0.0023,0.0042,0.0117,0.0036,0.0034,0.0,0.0093,0.9781,0.0059,0.9667,0.9868,626.7167,13.4351,609.9,651.05
+baseline,8,60,0.9724,0.005,0.9639,0.979,0.0276,0.005,0.021,0.0361,0.0,0.0,0.0,0.0,0.9307,0.0106,0.9165,0.9449,595.25,15.0871,575.85,620.15
+baseline,11,60,0.9327,0.0088,0.9167,0.9478,0.0673,0.0088,0.0522,0.0833,0.0,0.0,0.0,0.0,0.8588,0.0154,0.8365,0.8835,549.3167,16.4666,530.95,578.2
+baseline,14,60,0.8664,0.0133,0.8464,0.8848,0.1336,0.0133,0.1152,0.1536,0.0,0.0,0.0,0.0,0.7599,0.0188,0.7351,0.7934,486.05,17.2621,466.8,508.05

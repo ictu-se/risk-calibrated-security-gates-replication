@@ -1,0 +1,5 @@
+period,changes,faults,precision_pct,recall_pct,bad_block_rate_pct,blocked_risk_pct,mean_score
+baseline,240,341,100.0,97.74,0.0,97.95,9.965
+dependency-burst,240,505,99.37,98.12,1.25,99.33,14.951
+semantic-drift,240,566,100.0,99.43,0.0,99.81,15.535
+policy-burst,240,453,100.0,99.32,0.0,99.82,13.55

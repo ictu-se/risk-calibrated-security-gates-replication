@@ -1,0 +1,116 @@
+{
+  "changes": 960,
+  "faulty_changes": 615,
+  "safe_changes": 345,
+  "faults": 1865,
+  "total_risk_weight": 16395.47,
+  "thresholds": [
+    1,
+    2,
+    3,
+    5,
+    8,
+    11,
+    14,
+    17,
+    20,
+    25
+  ],
+  "periods": [
+    "baseline",
+    "policy-burst",
+    "dependency-burst",
+    "semantic-drift"
+  ],
+  "stress_profiles": [
+    "baseline",
+    "semantic-drift",
+    "noisy-policy",
+    "dependency-burst",
+    "adjudication-constrained"
+  ],
+  "balanced_operating_point": {
+    "profile": "balanced",
+    "threshold": 5,
+    "blocked_changes": 608,
+    "blocked_risk_pct": 99.35,
+    "escaped_risk_pct": 0.65,
+    "bad_block_rate_pct": 0.29,
+    "precision_pct": 99.84,
+    "change_recall_pct": 98.7,
+    "mean_adjudication": 2.039
+  },
+  "risk_averse_operating_point": {
+    "profile": "risk_averse",
+    "threshold": 3,
+    "blocked_changes": 623,
+    "blocked_risk_pct": 99.88,
+    "escaped_risk_pct": 0.12,
+    "bad_block_rate_pct": 2.61,
+    "precision_pct": 98.56,
+    "change_recall_pct": 99.84,
+    "mean_adjudication": 2.0
+  },
+  "review_limited_operating_point": {
+    "profile": "review_limited",
+    "threshold": 20,
+    "blocked_changes": 307,
+    "blocked_risk_pct": 62.44,
+    "escaped_risk_pct": 37.56,
+    "bad_block_rate_pct": 0.0,
+    "precision_pct": 100.0,
+    "change_recall_pct": 49.92,
+    "mean_adjudication": 2.697
+  },
+  "largest_stage_ablation_loss": {
+    "configuration": "without semantic",
+    "blocked_risk_pct": 96.53,
+    "risk_loss_pct": 2.82,
+    "change_recall_pct": 94.63,
+    "localization_pct": 91.89,
+    "mean_runtime": 15.752
+  },
+  "capacity_300": {
+    "capacity": "300",
+    "reviewed_changes": "300",
+    "blocked_risk_pct": 61.35,
+    "high_risk_blocked_pct": 64.9,
+    "mean_score": 27.651
+  },
+  "weakest_domain": {
+    "domain": "social-benefits",
+    "changes": "215",
+    "faults": "450",
+    "precision_pct": 100.0,
+    "recall_pct": 96.67,
+    "bad_block_rate_pct": 0.0,
+    "blocked_risk_pct": 98.65,
+    "mean_score": 14.554
+  },
+  "weakest_period": {
+    "period": "baseline",
+    "changes": "240",
+    "faults": "341",
+    "precision_pct": 100.0,
+    "recall_pct": 97.74,
+    "bad_block_rate_pct": 0.0,
+    "blocked_risk_pct": 97.95,
+    "mean_score": 9.965
+  },
+  "weakest_stress_profile": {
+    "profile": "semantic-drift",
+    "blocked_risk_pct": 98.96,
+    "risk_delta_pct": -0.39,
+    "change_recall_pct": 97.72,
+    "bad_block_rate_pct": 0.29,
+    "localization_pct": 94.46
+  },
+  "widest_threshold5_stability_spread": {
+    "dimension": "period",
+    "threshold": "5",
+    "min_blocked_risk_pct": 97.95,
+    "mean_blocked_risk_pct": 99.23,
+    "max_blocked_risk_pct": 99.82,
+    "spread_pct": 1.86
+  }
+}

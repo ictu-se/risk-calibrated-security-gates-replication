@@ -1,0 +1,6 @@
+profile,blocked_risk_pct,risk_delta_pct,change_recall_pct,bad_block_rate_pct,localization_pct
+semantic-drift,98.96,-0.39,97.72,0.29,94.46
+dependency-burst,99.03,-0.32,98.21,0.29,94.35
+adjudication-constrained,99.21,-0.15,98.37,0.29,93.97
+noisy-policy,99.31,-0.04,98.54,0.87,95.15
+baseline,99.35,0.0,98.7,0.29,95.12

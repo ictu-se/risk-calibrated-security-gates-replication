@@ -1,0 +1,11 @@
+threshold,reviewed_changes,bad_block_rate_pct,blocked_risk_pct,escaped_risk_pct,delta_reviews_from_previous,escaped_risk_added_per_100_fewer_reviews_pct,pareto_efficient
+1,701,24.93,100.0,0.0,0,0.0,yes
+2,661,13.62,99.88,0.12,40,0.307,no
+3,623,2.61,99.88,0.12,38,0.0,yes
+5,608,0.29,99.35,0.65,15,3.496,yes
+8,580,0.0,97.27,2.73,28,7.455,yes
+11,549,0.0,94.66,5.34,31,8.407,yes
+14,479,0.0,86.72,13.28,70,11.347,yes
+17,394,0.0,75.52,24.48,85,13.173,yes
+20,307,0.0,62.44,37.56,87,15.032,yes
+25,170,0.0,38.94,61.06,137,17.155,yes

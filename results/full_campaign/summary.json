@@ -1,0 +1,32 @@
+{
+  "changes": 960,
+  "faulty_changes": 615,
+  "safe_changes": 345,
+  "faults": 1865,
+  "total_risk_weight": 16395.47,
+  "thresholds": [
+    1,
+    2,
+    3,
+    5,
+    8,
+    11,
+    14,
+    17,
+    20,
+    25
+  ],
+  "periods": [
+    "baseline",
+    "policy-burst",
+    "dependency-burst",
+    "semantic-drift"
+  ],
+  "stress_profiles": [
+    "baseline",
+    "semantic-drift",
+    "noisy-policy",
+    "dependency-burst",
+    "adjudication-constrained"
+  ]
+}

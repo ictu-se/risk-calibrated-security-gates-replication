@@ -1,0 +1,2 @@
+replicates,faulty_changes_mean,faulty_changes_sd,faulty_changes_p05,faulty_changes_p95,safe_changes_mean,safe_changes_sd,safe_changes_p05,safe_changes_p95,fault_events_mean,fault_events_sd,fault_events_p05,fault_events_p95,total_risk_weight_mean,total_risk_weight_sd,total_risk_weight_p05,total_risk_weight_p95,seeds,profiles,threshold_evaluations
+60,639.5667,13.5676,620.95,661.05,320.4333,13.5676,298.95,339.05,1939.6667,54.3356,1874.25,2049.05,17001.3155,516.3534,16290.833,17921.3885,60,8,4800

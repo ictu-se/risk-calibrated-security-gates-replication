@@ -1,0 +1,7 @@
+domain,changes,faults,precision_pct,recall_pct,bad_block_rate_pct,blocked_risk_pct,mean_score
+social-benefits,215,450,100.0,96.67,0.0,98.65,14.554
+land-admin,149,258,100.0,98.9,0.0,99.17,12.007
+civil-registry,201,383,100.0,99.19,0.0,99.29,12.847
+education,96,201,100.0,98.44,0.0,99.67,14.745
+open-data,180,328,99.07,100.0,1.37,100.0,13.13
+public-health,119,245,100.0,100.0,0.0,100.0,14.127
