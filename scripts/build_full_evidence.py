@@ -303,7 +303,7 @@ def numerical_uniformity_audit() -> str:
     lines = [
         "# Numerical Uniformity Audit",
         "",
-        "This audit checks manuscript-ready tables for constant numeric columns and exactly duplicated numeric columns. Constant design columns and mathematically coupled complementary metrics are reported separately rather than treated as defects.",
+        "This audit checks publication-facing tables for constant numeric columns and exactly duplicated numeric columns. Constant design columns and mathematically coupled complementary metrics are reported separately rather than treated as defects.",
         "",
     ]
     for path in sorted(TABLES.glob("*.csv")):

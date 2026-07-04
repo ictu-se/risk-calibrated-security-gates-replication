@@ -28,7 +28,7 @@ Primary operating points:
 - Extended baseline threshold 5: mean blocked risk 99.30%, p05 98.83%, and p95 99.58% across 60 seeded campaigns.
 - Worst extended threshold-5 stress: high-noise-low-signal, with p05 blocked risk 95.68% and p95 bad-block rate 2.51%.
 - Replicated ablation confirms the semantic stage as the largest single-stage loss: mean blocked-risk loss 2.19%, p95 2.87%.
-- Numerical uniformity audit: no suspicious duplicated numeric columns were found in the manuscript-ready tables. Constant design fields and mathematically coupled complementary metrics are marked separately.
+- Numerical uniformity audit: no suspicious duplicated numeric columns were found in the publication-facing tables. Constant design fields and mathematically coupled complementary metrics are marked separately.
 
 ## Repository Contents
 
@@ -37,6 +37,8 @@ Primary operating points:
 - `tables/`: publication-facing CSV tables derived from the experiment outputs.
 - `figures/`: data-derived figures generated from the CSV tables.
 - `requirements.txt`: Python dependency list.
+
+No article source, article PDF, journal template, cover letter, response letter, or submission-system artifact is included in this repository.
 
 ## Key Files
 
@@ -48,6 +50,7 @@ Primary operating points:
 | `scripts/plot_full_figures.py` | Generates data-derived paper figures |
 | `scripts/run_extended_experiment.py` | Runs seeded multi-profile stress experiments and summarizes variance |
 | `scripts/plot_extended_figures.py` | Generates figures for extended campaign confidence intervals and threshold selection |
+| `scripts/verify_reproduction.py` | Checks that regenerated outputs match the expected experiment scale and key operating points |
 | `results/full_evidence_summary.md` | Human-readable full evidence summary |
 | `results/numerical_uniformity_audit.md` | Checks table columns for constant or duplicated numeric evidence |
 | `results/full_campaign/` | Rebuilt full experiment CSV outputs |
@@ -107,6 +110,19 @@ python3 scripts/plot_full_figures.py
 python3 scripts/run_extended_experiment.py
 python3 scripts/plot_extended_figures.py
 python3 scripts/build_full_evidence.py
+python3 scripts/verify_reproduction.py
 ```
 
 The deterministic campaign regenerates `results/full_campaign/` and `results/full_campaign_data/`. The extended campaign regenerates `results/extended_campaign/`. The evidence builders regenerate `tables/`, `results/full_evidence_summary.*`, and `results/numerical_uniformity_audit.md`; the plotting scripts regenerate `figures/`.
+
+## Expected Verification Output
+
+`scripts/verify_reproduction.py` checks the following values after a full rebuild:
+
+- deterministic scale: 960 changes, 615 faulty changes, 345 safe changes, and 1,865 fault events;
+- deterministic risk: total generated risk weight 16,395.47;
+- balanced operating point: threshold 5, 608 blocked changes, 99.35% blocked risk, and 0.29% bad-block rate;
+- risk-averse operating point: threshold 3 and 99.88% blocked risk;
+- extended campaign scale: 60 seeds, 8 stress profiles, and 4,800 threshold evaluations;
+- baseline seeded threshold 5: mean blocked risk 0.9930 with p05 0.9883 and p95 0.9958;
+- worst seeded threshold-5 profile: high-noise-low-signal with p05 blocked risk 0.9568.

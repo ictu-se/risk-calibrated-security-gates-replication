@@ -3,7 +3,7 @@
 
 The experiment models continuous-assurance gates for data-integration changes.
 It creates synthetic changes with injected fault events, simulates evidence
-stages, sweeps risk thresholds, and exports manuscript-ready tables/figures.
+stages, sweeps risk thresholds, and exports analysis tables and figures.
 """
 
 from __future__ import annotations
