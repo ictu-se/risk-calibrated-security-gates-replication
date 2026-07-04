@@ -14,6 +14,7 @@ Scale:
 - Drift/stress dimensions: baseline, policy burst, dependency burst, semantic drift, noisy policy, and adjudication-constrained profiles.
 - Extended campaign: 60 seeded campaigns, 8 stress profiles per seed, and 4,800 threshold evaluations.
 - Extended campaign dataset variation: 1,939.67 fault events per campaign on average, p05 1,874.25 and p95 2,049.05.
+- Deployed REST mini case study: 144 HTTP requests across 6 FastAPI endpoint families, 116 faulty cases, and 28 safe cases.
 
 Primary operating points:
 
@@ -28,12 +29,14 @@ Primary operating points:
 - Extended baseline threshold 5: mean blocked risk 99.30%, p05 98.83%, and p95 99.58% across 60 seeded campaigns.
 - Worst extended threshold-5 stress: high-noise-low-signal, with p05 blocked risk 95.68% and p95 bad-block rate 2.51%.
 - Replicated ablation confirms the semantic stage as the largest single-stage loss: mean blocked-risk loss 2.19%, p95 2.87%.
+- Deployed FastAPI threshold 5 blocks 99.01% of risk with no bad-blocks and mean client-observed latency below 1 ms.
 - Numerical uniformity audit: no suspicious duplicated numeric columns were found in the publication-facing tables. Constant design fields and mathematically coupled complementary metrics are marked separately.
 
 ## Repository Contents
 
-- `scripts/`: benchmark generator, experiment runners, evidence-table builders, and figure-generation scripts.
-- `results/`: generated benchmark data, deterministic campaign outputs, extended campaign outputs, evidence summaries, and numerical-uniformity audit.
+- `case_study/`: FastAPI service used for the deployed REST mini case study.
+- `scripts/`: benchmark generator, experiment runners, evidence-table builders, deployed-case runner, and figure-generation scripts.
+- `results/`: generated benchmark data, deterministic campaign outputs, extended campaign outputs, deployed-case outputs, evidence summaries, and numerical-uniformity audit.
 - `tables/`: publication-facing CSV tables derived from the experiment outputs.
 - `figures/`: data-derived figures generated from the CSV tables.
 - `requirements.txt`: Python dependency list.
@@ -46,7 +49,9 @@ No article source, article PDF, journal template, cover letter, response letter,
 | --- | --- |
 | `scripts/run_full_experiment.py` | Re-runs the deterministic benchmark campaign and writes raw experiment outputs |
 | `scripts/ci_gate_benchmark.py` | Self-contained benchmark generator and core evaluation routines |
-| `scripts/build_full_evidence.py` | Builds paper-ready insight tables and full evidence summary |
+| `case_study/fastapi_gate_service.py` | FastAPI service for the deployed REST mini case study |
+| `scripts/deployed_case_study/run_fastapi_case_study.py` | Starts the service, sends HTTP evidence requests, and summarizes deployed-case behavior |
+| `scripts/build_full_evidence.py` | Builds publication-facing insight tables and full evidence summary |
 | `scripts/plot_full_figures.py` | Generates data-derived paper figures |
 | `scripts/run_extended_experiment.py` | Runs seeded multi-profile stress experiments and summarizes variance |
 | `scripts/plot_extended_figures.py` | Generates figures for extended campaign confidence intervals and threshold selection |
@@ -56,7 +61,9 @@ No article source, article PDF, journal template, cover letter, response letter,
 | `results/full_campaign/` | Rebuilt full experiment CSV outputs |
 | `results/full_campaign_data/` | Generated change/fault datasets for this campaign |
 | `results/extended_campaign/extended_summary.md` | Human-readable extended campaign summary |
+| `results/deployed_case_study/summary.json` | Deployed FastAPI mini case summary |
 | `tables/threshold_operating_points.csv` | Main threshold trade-off table |
+| `tables/deployed_case_study.csv` | Deployed REST threshold summary |
 | `tables/threshold_recommendations.csv` | Risk-averse, balanced, and review-limited operating points |
 | `tables/operating_point_frontier.csv` | Pareto/frontier view of escaped risk, interruption, and review load |
 | `tables/extended_baseline_threshold_summary.csv` | Seeded p05-p95 threshold stability under baseline conditions |
@@ -90,6 +97,7 @@ No article source, article PDF, journal template, cover letter, response letter,
 | `figures/full_threshold_stability.pdf` | Drift/stability spread across thresholds |
 | `figures/full_cost_scenario_thresholds.pdf` | Cost-scenario threshold selection |
 | `figures/full_severity_sensitivity.pdf` | Severity-filtered risk coverage |
+| `figures/deployed_case_study_frontier.pdf` | Deployed REST threshold behavior and latency |
 
 ## Rebuild
 
@@ -101,7 +109,7 @@ python3 -m venv .venv
 python -m pip install -r requirements.txt
 ```
 
-Reproduce the deterministic campaign, extended seeded campaign, evidence tables, and figures:
+Reproduce the deterministic campaign, extended seeded campaign, deployed REST mini case study, evidence tables, and figures:
 
 ```bash
 python3 scripts/run_full_experiment.py
@@ -110,10 +118,11 @@ python3 scripts/plot_full_figures.py
 python3 scripts/run_extended_experiment.py
 python3 scripts/plot_extended_figures.py
 python3 scripts/build_full_evidence.py
+python3 scripts/deployed_case_study/run_fastapi_case_study.py
 python3 scripts/verify_reproduction.py
 ```
 
-The deterministic campaign regenerates `results/full_campaign/` and `results/full_campaign_data/`. The extended campaign regenerates `results/extended_campaign/`. The evidence builders regenerate `tables/`, `results/full_evidence_summary.*`, and `results/numerical_uniformity_audit.md`; the plotting scripts regenerate `figures/`.
+The deterministic campaign regenerates `results/full_campaign/` and `results/full_campaign_data/`. The extended campaign regenerates `results/extended_campaign/`. The deployed case study regenerates `results/deployed_case_study/`, `tables/deployed_case_study.csv`, and `figures/deployed_case_study_frontier.*`. The evidence builders regenerate `tables/`, `results/full_evidence_summary.*`, and `results/numerical_uniformity_audit.md`; the plotting scripts regenerate `figures/`.
 
 ## Expected Verification Output
 
@@ -126,3 +135,4 @@ The deterministic campaign regenerates `results/full_campaign/` and `results/ful
 - extended campaign scale: 60 seeds, 8 stress profiles, and 4,800 threshold evaluations;
 - baseline seeded threshold 5: mean blocked risk 0.9930 with p05 0.9883 and p95 0.9958;
 - worst seeded threshold-5 profile: high-noise-low-signal with p05 blocked risk 0.9568.
+- deployed case study: 144 HTTP requests, 6 endpoint families, threshold 5 with 112 blocked changes, 99.01% blocked risk, and 0.00% bad-block rate.

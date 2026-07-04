@@ -1,0 +1,4 @@
+threshold,blocked_changes,blocked_risk_pct,escaped_risk_pct,change_recall_pct,bad_block_rate_pct,mean_client_latency_ms,mean_service_latency_ms,mean_adjudication
+3,130,100.0,0.0,100.0,50.0,0.953,0.517,0.956
+5,112,99.01,0.99,96.55,0.0,0.956,0.519,1.054
+8,75,81.03,18.97,64.66,0.0,0.957,0.518,1.345

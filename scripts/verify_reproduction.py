@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 FULL = ROOT / "results" / "full_campaign" / "summary.json"
 EVIDENCE = ROOT / "results" / "full_evidence_summary.json"
 EXTENDED = ROOT / "results" / "extended_campaign" / "extended_summary.json"
+DEPLOYED = ROOT / "results" / "deployed_case_study" / "summary.json"
 
 
 def load(path: Path) -> dict:
@@ -31,6 +32,7 @@ def main() -> None:
     full = load(FULL)
     evidence = load(EVIDENCE)
     extended = load(EXTENDED)
+    deployed = load(DEPLOYED)
 
     expect_equal("changes", full["changes"], 960)
     expect_equal("faulty_changes", full["faulty_changes"], 615)
@@ -60,6 +62,16 @@ def main() -> None:
     worst = extended["worst_threshold5_profile"]
     expect_equal("worst_threshold5_profile.profile", worst["profile"], "high-noise-low-signal")
     expect_close("worst_threshold5_profile.blocked_risk_share_p05", worst["blocked_risk_share_p05"], 0.9568)
+
+    expect_equal("deployed.cases", deployed["cases"], 144)
+    expect_equal("deployed.endpoints", deployed["endpoints"], 6)
+    expect_equal("deployed.faulty_cases", deployed["faulty_cases"], 116)
+    expect_equal("deployed.safe_cases", deployed["safe_cases"], 28)
+    expect_close("deployed.total_risk_weight", float(deployed["total_risk_weight"]), 1819.0, 1e-2)
+    deployed_t5 = next(row for row in deployed["thresholds"] if int(row["threshold"]) == 5)
+    expect_equal("deployed_t5.blocked_changes", int(deployed_t5["blocked_changes"]), 112)
+    expect_close("deployed_t5.blocked_risk_pct", float(deployed_t5["blocked_risk_pct"]), 99.01, 1e-2)
+    expect_close("deployed_t5.bad_block_rate_pct", float(deployed_t5["bad_block_rate_pct"]), 0.0, 1e-2)
 
     print("Replication verification passed.")
 

@@ -1,0 +1,44 @@
+{
+  "cases": 144,
+  "endpoints": 6,
+  "faulty_cases": 116,
+  "safe_cases": 28,
+  "total_risk_weight": 1819.0,
+  "mean_client_latency_ms": 0.951,
+  "mean_service_latency_ms": 0.515,
+  "thresholds": [
+    {
+      "threshold": 3,
+      "blocked_changes": 130,
+      "blocked_risk_pct": 100.0,
+      "escaped_risk_pct": 0.0,
+      "change_recall_pct": 100.0,
+      "bad_block_rate_pct": 50.0,
+      "mean_client_latency_ms": 0.953,
+      "mean_service_latency_ms": 0.517,
+      "mean_adjudication": 0.956
+    },
+    {
+      "threshold": 5,
+      "blocked_changes": 112,
+      "blocked_risk_pct": 99.01,
+      "escaped_risk_pct": 0.99,
+      "change_recall_pct": 96.55,
+      "bad_block_rate_pct": 0.0,
+      "mean_client_latency_ms": 0.956,
+      "mean_service_latency_ms": 0.519,
+      "mean_adjudication": 1.054
+    },
+    {
+      "threshold": 8,
+      "blocked_changes": 75,
+      "blocked_risk_pct": 81.03,
+      "escaped_risk_pct": 18.97,
+      "change_recall_pct": 64.66,
+      "bad_block_rate_pct": 0.0,
+      "mean_client_latency_ms": 0.957,
+      "mean_service_latency_ms": 0.518,
+      "mean_adjudication": 1.345
+    }
+  ]
+}
