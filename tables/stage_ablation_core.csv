@@ -4,7 +4,6 @@ without security,97.42,1.94,96.1,92.42,15.462
 without policy,97.59,1.77,96.42,93.53,15.952
 without provenance,97.86,1.49,95.61,92.9,16.67
 without contract,98.03,1.33,95.77,93.87,17.192
-without adjudication stage,98.64,0.72,97.4,92.16,14.245
-without llm,98.64,0.72,97.4,92.16,14.245
+without adjudication,98.64,0.72,97.4,92.16,14.245
 without dependency,98.66,0.69,97.07,92.84,16.858
 full pipeline,99.35,0.0,98.7,95.12,18.74

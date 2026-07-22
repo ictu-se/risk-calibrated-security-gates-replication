@@ -1,0 +1,23 @@
+{
+  "dataset": "PrimeVul original paired release",
+  "records": 9094,
+  "pairs": 4547,
+  "projects": 660,
+  "selection_projects": 478,
+  "test_projects": 182,
+  "inputs": [
+    {
+      "name": "primevul_train_paired.jsonl",
+      "sha256": "22d2f27ffda164d7de81f870f6a4907c66df2338f6a9fd01ee2300d7fb34f965"
+    },
+    {
+      "name": "primevul_test_paired.jsonl",
+      "sha256": "54a16a5ab663d11d1ffa5f48a98b0f996e82ee85f48a2b999334f6c1a7d96e41"
+    }
+  ],
+  "semgrep_version": "1.136.0",
+  "semgrep_config_sha256": "74c614d2499312c9d9c2171da7ac8ac308f9a44d3935f7006fe5f35930230e59",
+  "labels_generated": false,
+  "code_generated": false,
+  "claim_scope": "external function-level construct validation; not observed CI outcomes"
+}

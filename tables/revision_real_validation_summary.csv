@@ -1,0 +1,6 @@
+method,selection_threshold,selection_cases,test_cases,test_projects,tp,fp,fn,tn,precision,false_discovery_rate,recall,specificity,bad_block_rate,reviewed_share,average_precision,roc_auc,precision_ci_low,precision_ci_high,recall_ci_low,recall_ci_high,specificity_ci_low,specificity_ci_high,reviewed_share_ci_low,reviewed_share_ci_high,average_precision_ci_low,average_precision_ci_high,roc_auc_ci_low,roc_auc_ci_high
+scanner_alert_count,0.0,4974,4120,182,2060,2060,0,0,0.5,0.5,1.0,0.0,1.0,1.0,0.50079,0.502212,0.5,0.5,1.0,1.0,0.0,0.0,1.0,1.0,0.499177,0.50239,0.4985,0.504373
+unweighted_normalized_sum,0.0,4974,4120,182,2060,2060,0,0,0.5,0.5,1.0,0.0,1.0,1.0,0.49766,0.494208,0.5,0.5,1.0,1.0,0.0,0.0,1.0,1.0,0.495745,0.500296,0.490513,0.497182
+max_normalized_stage,0.0,4974,4120,182,2060,2060,0,0,0.5,0.5,1.0,0.0,1.0,1.0,0.49876,0.495517,0.5,0.5,1.0,1.0,0.0,0.0,1.0,1.0,0.496308,0.501676,0.491612,0.498848
+memory_stage_only,0.0,4974,4120,182,2060,2060,0,0,0.5,0.5,1.0,0.0,1.0,1.0,0.501296,0.50137,0.5,0.5,1.0,1.0,0.0,0.0,1.0,1.0,0.500352,0.503077,0.499913,0.504251
+regularized_combiner,0.451096,4974,4120,182,2059,2059,1,1,0.5,0.5,0.999515,0.000485,0.999515,0.999515,0.506331,0.507493,0.5,0.5,0.997555,1.0,0.0,0.002445,0.997555,1.0,0.504283,0.510146,0.504835,0.51041

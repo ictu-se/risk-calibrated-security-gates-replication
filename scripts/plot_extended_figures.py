@@ -30,7 +30,7 @@ def label(value: str) -> str:
 def save(fig: plt.Figure, name: str) -> None:
     FIGURES.mkdir(parents=True, exist_ok=True)
     fig.savefig(FIGURES / f"{name}.pdf", bbox_inches="tight")
-    fig.savefig(FIGURES / f"{name}.png", dpi=220, bbox_inches="tight")
+    fig.savefig(FIGURES / f"{name}.png", dpi=320, bbox_inches="tight")
     plt.close(fig)
 
 
@@ -101,7 +101,7 @@ def plot_stage_ablation_ci() -> None:
     ax.invert_yaxis()
     ax.set_xlabel("Blocked-risk loss at threshold 5 (%)")
     ax.grid(axis="x", alpha=0.25)
-    ax.set_title("Ablation ranking remains stable across seeded campaigns")
+    ax.set_title("Stage-removal effects across seeded campaigns")
     save(fig, "extended_stage_ablation_ci")
 
 

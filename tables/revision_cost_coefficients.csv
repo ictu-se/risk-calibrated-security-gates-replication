@@ -1,0 +1,5 @@
+profile,escaped_risk_weight,review_load_weight,bad_block_weight
+risk-averse,1.0,0.1,0.1
+balanced,0.65,0.35,0.15
+review-limited,0.32,0.95,0.12
+false-block-sensitive,0.45,0.25,1.2

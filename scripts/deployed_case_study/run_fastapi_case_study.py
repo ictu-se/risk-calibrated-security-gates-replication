@@ -185,7 +185,7 @@ def write_rows(path: Path, rows: list[dict]) -> None:
         path.write_text("", encoding="utf-8")
         return
     with path.open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
+        writer = csv.DictWriter(handle, fieldnames=list(rows[0]), lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
 
@@ -209,7 +209,7 @@ def plot(rows: list[dict]) -> None:
     ax1.legend(handles1 + handles2, labels1 + labels2, frameon=False, loc="lower left")
     fig.tight_layout()
     fig.savefig(FIGURES / "deployed_case_study_frontier.pdf", bbox_inches="tight")
-    fig.savefig(FIGURES / "deployed_case_study_frontier.png", dpi=220, bbox_inches="tight")
+    fig.savefig(FIGURES / "deployed_case_study_frontier.png", dpi=320, bbox_inches="tight")
     plt.close(fig)
 
 

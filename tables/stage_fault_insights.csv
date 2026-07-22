@@ -1,8 +1,8 @@
 fault_type,primary_stage,primary_coverage_pct,secondary_stage,secondary_coverage_pct,primary_secondary_gap_pct
 schema,contract,94.63,semantic,15.12,79.51
-semantic,semantic,91.5,llm,45.5,46.0
+semantic,semantic,91.5,adjudication,45.5,46.0
 security,security,87.68,dependency,52.11,35.57
-policy,policy,90.57,llm,46.54,44.03
-provenance,provenance,87.91,llm,40.66,47.25
+policy,policy,90.57,adjudication,46.54,44.03
+provenance,provenance,87.91,adjudication,40.66,47.25
 dependency,dependency,88.62,security,53.66,34.96
-ambiguous,llm,70.5,provenance,30.94,39.56
+ambiguous,adjudication,70.5,provenance,30.94,39.56

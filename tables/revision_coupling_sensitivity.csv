@@ -1,0 +1,5 @@
+condition,iterations,blocked_risk_mean,blocked_risk_p05,blocked_risk_p95
+original,1,0.993529,0.993529,0.993529
+global_risk_weight_permutation,1000,0.994088,0.992966,0.995163
+within_fault_family_weight_permutation,1000,0.993944,0.993405,0.994496
+domain_period_stratified_score_permutation,1000,0.65251,0.630709,0.674413

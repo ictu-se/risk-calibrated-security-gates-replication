@@ -24,13 +24,15 @@ def f(value: object) -> float:
 
 
 def label(value: str) -> str:
+    if value == "llm":
+        return "adjudication"
     return value.replace("_", "\n").replace("-", "\n")
 
 
 def save(fig: plt.Figure, name: str) -> None:
     FIGURES.mkdir(parents=True, exist_ok=True)
     fig.savefig(FIGURES / f"{name}.pdf", bbox_inches="tight")
-    fig.savefig(FIGURES / f"{name}.png", dpi=220, bbox_inches="tight")
+    fig.savefig(FIGURES / f"{name}.png", dpi=320, bbox_inches="tight")
     plt.close(fig)
 
 

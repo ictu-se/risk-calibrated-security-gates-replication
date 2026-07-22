@@ -1,6 +1,6 @@
 # Numerical Uniformity Audit
 
-This audit checks manuscript-ready tables for constant numeric columns and exactly duplicated numeric columns. Constant design columns and mathematically coupled complementary metrics are reported separately rather than treated as defects.
+This audit checks publication-facing tables for constant numeric columns and exactly duplicated numeric columns. Constant design columns and mathematically coupled complementary metrics are reported separately rather than treated as defects.
 
 - bootstrap_ci.csv: ok
 - capacity_by_threshold.csv: ok
@@ -9,10 +9,11 @@ This audit checks manuscript-ready tables for constant numeric columns and exact
 - change_type_breakdown.csv: ok
 - cost_loss_curves.csv: ok
 - cost_scenarios_core.csv: ok
+- deployed_case_study.csv: ok
 - domain_breakdown_core.csv: ok
 - extended_baseline_threshold_summary.csv: ok (constant: replicates; expected coupled metric: blocked_risk_share_sd=escaped_risk_share_sd)
 - extended_dataset_variation_summary.csv: ok (single-row summary)
-- extended_stage_ablation_summary.csv: ok (constant: replicates)
+- extended_stage_ablation_summary.csv: check (constant: replicates, precision_p95, false_discovery_rate_p05, fp_changes_p05; duplicate: precision_sd=false_discovery_rate_sd, false_discovery_rate_p05=fp_changes_p05)
 - extended_stress_t5_summary.csv: ok (constant: threshold, replicates; expected coupled metric: blocked_risk_share_sd=escaped_risk_share_sd)
 - extended_threshold_selection_frequency.csv: ok
 - extended_threshold_summary.csv: ok (constant: replicates; expected coupled metric: blocked_risk_share_sd=escaped_risk_share_sd)
@@ -20,6 +21,20 @@ This audit checks manuscript-ready tables for constant numeric columns and exact
 - operating_point_frontier.csv: ok
 - period_breakdown_core.csv: ok (constant: changes)
 - period_fault_mix.csv: ok
+- revision_ablation_classification.csv: ok
+- revision_aggregator_comparison.csv: ok (constant: replicates)
+- revision_case_study_classification.csv: ok
+- revision_confusion_by_threshold.csv: ok
+- revision_cost_coefficients.csv: ok
+- revision_coupling_sensitivity.csv: ok
+- revision_paired_ablation_differences.csv: ok (constant: paired_seeds, ties)
+- revision_paired_aggregator_differences.csv: ok
+- revision_prevalence_transport.csv: ok (constant: replicates)
+- revision_real_capacity.csv: ok
+- revision_real_pair_direction.csv: ok (single-row summary)
+- revision_real_stage_availability.csv: ok (constant: cases)
+- revision_real_validation_summary.csv: check (constant: selection_cases, test_cases, test_projects, precision, false_discovery_rate, precision_ci_low, precision_ci_high, recall_ci_high, specificity_ci_low, reviewed_share_ci_high; duplicate: tp=fp, fn=tn, precision=false_discovery_rate, precision=precision_ci_low, precision=precision_ci_high, false_discovery_rate=precision_ci_low, false_discovery_rate=precision_ci_high, recall=bad_block_rate, recall=reviewed_share, bad_block_rate=reviewed_share, precision_ci_low=precision_ci_high, recall_ci_low=reviewed_share_ci_low, recall_ci_high=reviewed_share_ci_high)
+- revision_risk_evidence_correlation.csv: ok
 - severity_sensitivity_core.csv: ok
 - stage_ablation_core.csv: ok
 - stage_fault_coverage.csv: ok

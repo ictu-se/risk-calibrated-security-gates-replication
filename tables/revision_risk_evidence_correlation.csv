@@ -1,0 +1,4 @@
+comparison,n,pearson_r,pearson_p,spearman_rho,spearman_p
+change_total_risk_vs_gate_score,960,0.920801,0.0,0.917893,0.0
+event_risk_weight_vs_change_score,1865,0.167545,3.2832239365014533e-13,0.162805,1.5120979483339139e-12
+event_severity_vs_change_score,1865,0.153474,2.684220738219288e-11,0.156309,1.1407072109041322e-11

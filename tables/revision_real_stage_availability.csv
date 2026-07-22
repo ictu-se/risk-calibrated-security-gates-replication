@@ -1,0 +1,15 @@
+stage,state,cases,cases_with_alert,alert_case_share,total_hits
+memory_safety,vulnerable,4547,751,0.165164,1912
+memory_safety,patched,4547,735,0.161645,1869
+resource_lifetime,vulnerable,4547,627,0.137893,2981
+resource_lifetime,patched,4547,637,0.140092,3044
+command_execution,vulnerable,4547,20,0.004399,26
+command_execution,patched,4547,18,0.003959,24
+format_handling,vulnerable,4547,367,0.080713,1997
+format_handling,patched,4547,365,0.080273,1985
+input_handling,vulnerable,4547,114,0.025071,253
+input_handling,patched,4547,117,0.025731,255
+crypto,vulnerable,4547,6,0.00132,10
+crypto,patched,4547,6,0.00132,10
+control_validation,vulnerable,4547,568,0.124918,1907
+control_validation,patched,4547,554,0.121839,1913

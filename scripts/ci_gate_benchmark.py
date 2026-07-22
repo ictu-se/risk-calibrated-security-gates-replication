@@ -3,7 +3,7 @@
 
 The experiment models continuous-assurance gates for data-integration changes.
 It creates synthetic changes with injected fault events, simulates evidence
-stages, sweeps risk thresholds, and exports analysis tables and figures.
+stages, sweeps risk thresholds, and exports manuscript-ready tables/figures.
 """
 
 from __future__ import annotations
@@ -80,6 +80,12 @@ STAGES = [
     "dependency",
     "llm",
 ]
+
+# The submitted implementation used ``llm`` as an internal simulator key even
+# though no language model is invoked.  Preserve the key so the deterministic
+# random draws remain bit-for-bit reproducible, but expose the stage under its
+# actual construct: deterministic adjudication.
+STAGE_LABELS = {stage: ("adjudication" if stage == "llm" else stage) for stage in STAGES}
 
 THRESHOLDS = [1, 2, 3, 5, 8, 11, 14, 17, 20, 25]
 CAPACITIES = [0, 100, 200, 300, 500, 800, 1200]
@@ -288,6 +294,7 @@ def simulate_evidence(changes: list[dict], faults: list[dict], active_stages: se
         adjudication_items = 0
         runtime = 0.0
         evidence_count = 0
+        stage_scores: dict[str, float] = {}
         for stage in STAGES:
             if stage not in active:
                 continue
@@ -323,9 +330,11 @@ def simulate_evidence(changes: list[dict], faults: list[dict], active_stages: se
                 adjudication_items += int(stage_detected >= 2 and stage in {"semantic", "policy", "security", "provenance"})
             runtime += STAGE_RUNTIME[stage] + 0.08 * len(by_change.get(cid, [])) + 0.04 * evidence_count
             total_score += stage_score
+            stage_scores[f"score_{STAGE_LABELS[stage]}"] = round(stage_score, 6)
         rows.append(
             {
                 **change,
+                **stage_scores,
                 "risk_score": round(total_score, 3),
                 "detected_faults": len(detected_faults),
                 "localized_faults": min(localized, len(detected_faults)),
@@ -390,6 +399,7 @@ def evaluate_thresholds(changes: list[dict], faults: list[dict], evidence: list[
         tp_changes = sum(1 for c in changes if c["fault_count"] > 0 and c["change_id"] in blocked_ids)
         fp_changes = sum(1 for c in changes if c["fault_count"] == 0 and c["change_id"] in blocked_ids)
         fn_changes = total_faulty - tp_changes
+        tn_changes = total_safe - fp_changes
         blocked_risk = sum(f["risk_weight"] for f in faults if f["change_id"] in blocked_ids)
         escaped_risk = total_risk - blocked_risk
         blocked_high_risk = sum(f["risk_weight"] for f in faults if f["change_id"] in blocked_ids and f["severity"] >= 4)
@@ -397,6 +407,9 @@ def evaluate_thresholds(changes: list[dict], faults: list[dict], evidence: list[
         recall = tp_changes / max(1, total_faulty)
         f1 = 2 * precision * recall / max(1e-9, precision + recall)
         bad_block = fp_changes / max(1, total_safe)
+        false_discovery_rate = fp_changes / max(1, len(blocked))
+        specificity = tn_changes / max(1, total_safe)
+        reviewed_share = len(blocked) / max(1, len(changes))
         loc_den = sum(e["detected_faults"] for e in blocked)
         localization = sum(e["localized_faults"] for e in blocked) / max(1, loc_den)
         rows.append(
@@ -404,9 +417,12 @@ def evaluate_thresholds(changes: list[dict], faults: list[dict], evidence: list[
                 "threshold": t,
                 "blocked_changes": len(blocked),
                 "precision": precision,
+                "false_discovery_rate": false_discovery_rate,
                 "change_recall": recall,
                 "f1": f1,
                 "bad_block_rate": bad_block,
+                "specificity": specificity,
+                "reviewed_share": reviewed_share,
                 "blocked_risk_share": blocked_risk / total_risk,
                 "escaped_risk_share": escaped_risk / total_risk,
                 "high_risk_blocked_share": blocked_high_risk / max(1e-9, total_high_risk),
@@ -416,6 +432,7 @@ def evaluate_thresholds(changes: list[dict], faults: list[dict], evidence: list[
                 "tp_changes": tp_changes,
                 "fp_changes": fp_changes,
                 "fn_changes": fn_changes,
+                "tn_changes": tn_changes,
             }
         )
     return rows
@@ -460,33 +477,34 @@ def ablation_rows(changes: list[dict], faults: list[dict], full_rows: list[dict]
             "blocked_risk_share": full_eval["blocked_risk_share"],
             "risk_loss": 0.0,
             "change_recall": full_eval["change_recall"],
+            "precision": full_eval["precision"],
+            "false_discovery_rate": full_eval["false_discovery_rate"],
+            "reviewed_share": full_eval["reviewed_share"],
+            "tp_changes": full_eval["tp_changes"],
+            "fp_changes": full_eval["fp_changes"],
+            "fn_changes": full_eval["fn_changes"],
+            "tn_changes": full_eval["tn_changes"],
             "localization": full_eval["localization"],
             "mean_runtime": full_eval["mean_runtime"],
         }
     ]
-    union_active = {s for s in STAGES if s != "llm"}
-    union_ev = simulate_evidence(changes, faults, union_active)
-    union_eval = evaluate_thresholds(changes, faults, union_ev, [threshold])[0]
-    rows.append(
-        {
-            "configuration": "without adjudication stage",
-            "blocked_risk_share": union_eval["blocked_risk_share"],
-            "risk_loss": full_eval["blocked_risk_share"] - union_eval["blocked_risk_share"],
-            "change_recall": union_eval["change_recall"],
-            "localization": union_eval["localization"],
-            "mean_runtime": union_eval["mean_runtime"],
-        }
-    )
     for stage in STAGES:
         active = set(STAGES) - {stage}
         ev = simulate_evidence(changes, faults, active)
         erow = evaluate_thresholds(changes, faults, ev, [threshold])[0]
         rows.append(
             {
-                "configuration": f"without {stage}",
+                "configuration": f"without {STAGE_LABELS[stage]}",
                 "blocked_risk_share": erow["blocked_risk_share"],
                 "risk_loss": full_eval["blocked_risk_share"] - erow["blocked_risk_share"],
                 "change_recall": erow["change_recall"],
+                "precision": erow["precision"],
+                "false_discovery_rate": erow["false_discovery_rate"],
+                "reviewed_share": erow["reviewed_share"],
+                "tp_changes": erow["tp_changes"],
+                "fp_changes": erow["fp_changes"],
+                "fn_changes": erow["fn_changes"],
+                "tn_changes": erow["tn_changes"],
                 "localization": erow["localization"],
                 "mean_runtime": erow["mean_runtime"],
             }
@@ -704,7 +722,7 @@ def stage_fault_coverage_rows(changes: list[dict], faults: list[dict]) -> list[d
         ev = simulate_evidence(changes, faults, active)
         detected_by_change = {e["change_id"]: e["detected_faults"] for e in ev}
         # Recompute at fault granularity deterministically to avoid ambiguity from change aggregates.
-        row = {"stage": stage}
+        row = {"stage": STAGE_LABELS[stage]}
         for ft in FAULT_TYPES:
             detected = 0
             for f in faults:
@@ -819,7 +837,7 @@ def write_csv(path: Path, rows: list[dict]) -> None:
     if not rows:
         return
     with path.open("w", newline="") as fh:
-        writer = csv.DictWriter(fh, fieldnames=list(rows[0].keys()))
+        writer = csv.DictWriter(fh, fieldnames=list(rows[0].keys()), lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
 

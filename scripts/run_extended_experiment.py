@@ -79,7 +79,7 @@ def write_rows(path: Path, rows: list[dict]) -> None:
         path.write_text("", encoding="utf-8")
         return
     with path.open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
+        writer = csv.DictWriter(handle, fieldnames=list(rows[0]), lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
 
@@ -153,6 +153,13 @@ def main() -> None:
                 "blocked_risk_share": row["blocked_risk_share"],
                 "risk_loss": row["risk_loss"],
                 "change_recall": row["change_recall"],
+                "precision": row["precision"],
+                "false_discovery_rate": row["false_discovery_rate"],
+                "reviewed_share": row["reviewed_share"],
+                "tp_changes": row["tp_changes"],
+                "fp_changes": row["fp_changes"],
+                "fn_changes": row["fn_changes"],
+                "tn_changes": row["tn_changes"],
                 "localization": row["localization"],
                 "mean_runtime": row["mean_runtime"],
             })
@@ -176,8 +183,11 @@ def main() -> None:
                     "threshold": row["threshold"],
                     "blocked_changes": row["blocked_changes"],
                     "precision": row["precision"],
+                    "false_discovery_rate": row["false_discovery_rate"],
                     "change_recall": row["change_recall"],
                     "bad_block_rate": row["bad_block_rate"],
+                    "specificity": row["specificity"],
+                    "reviewed_share": row["reviewed_share"],
                     "blocked_risk_share": row["blocked_risk_share"],
                     "escaped_risk_share": row["escaped_risk_share"],
                     "high_risk_blocked_share": row["high_risk_blocked_share"],
@@ -187,19 +197,20 @@ def main() -> None:
                     "tp_changes": row["tp_changes"],
                     "fp_changes": row["fp_changes"],
                     "fn_changes": row["fn_changes"],
+                    "tn_changes": row["tn_changes"],
                 })
 
     threshold_summary = summarize_metric(
         threshold_rows,
         ["profile", "threshold"],
-        ["blocked_risk_share", "escaped_risk_share", "bad_block_rate", "change_recall", "blocked_changes"],
+        ["blocked_risk_share", "escaped_risk_share", "bad_block_rate", "specificity", "precision", "false_discovery_rate", "change_recall", "reviewed_share", "blocked_changes", "tp_changes", "fp_changes", "fn_changes", "tn_changes"],
     )
     baseline_threshold_summary = [row for row in threshold_summary if row["profile"] == FOCUS_PROFILE and int(row["threshold"]) in FOCUS_THRESHOLDS]
     stress_t5_summary = [row for row in threshold_summary if int(row["threshold"]) == 5]
     ablation_summary = summarize_metric(
         ablation_rows,
         ["configuration"],
-        ["blocked_risk_share", "risk_loss", "change_recall", "localization", "mean_runtime"],
+        ["blocked_risk_share", "risk_loss", "change_recall", "precision", "false_discovery_rate", "reviewed_share", "tp_changes", "fp_changes", "fn_changes", "tn_changes", "localization", "mean_runtime"],
     )
 
     selection_counts = Counter((row["profile"], row["scenario"], row["selected_threshold"]) for row in selection_rows)
