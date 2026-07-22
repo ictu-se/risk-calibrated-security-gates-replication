@@ -111,7 +111,7 @@ def plot_selection_frequency() -> None:
     profiles = ["baseline", "compound-drift", "high-noise-low-signal", "strict-adjudication"]
     selected = [row for row in rows if row["scenario"] in scenarios and row["profile"] in profiles]
     thresholds = sorted({int(row["selected_threshold"]) for row in selected})
-    fig, axes = plt.subplots(2, 2, figsize=(11.0, 7.0), sharey=True)
+    fig, axes = plt.subplots(2, 2, figsize=(9.6, 7.0), sharey=True)
     axes = axes.ravel()
     for ax, scenario in zip(axes, scenarios):
         bottom = [0.0 for _ in profiles]
@@ -122,16 +122,17 @@ def plot_selection_frequency() -> None:
                 vals.append(100 * f(match["share"]) if match else 0.0)
             ax.bar(range(len(profiles)), vals, bottom=bottom, label=f"t={threshold}")
             bottom = [bottom[i] + vals[i] for i in range(len(vals))]
-        ax.set_title(label(scenario), fontsize=10)
+        ax.set_title(label(scenario), fontsize=11)
         ax.set_xticks(range(len(profiles)))
-        ax.set_xticklabels([label(profile) for profile in profiles], rotation=30, ha="right", fontsize=8)
+        ax.set_xticklabels([label(profile) for profile in profiles], rotation=30, ha="right", fontsize=9)
+        ax.tick_params(axis="y", labelsize=9)
         ax.grid(axis="y", alpha=0.20)
-    axes[0].set_ylabel("Selection frequency (%)")
-    axes[2].set_ylabel("Selection frequency (%)")
+    axes[0].set_ylabel("Selection frequency (%)", fontsize=10)
+    axes[2].set_ylabel("Selection frequency (%)", fontsize=10)
     handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, frameon=False, loc="upper center", ncol=len(thresholds))
-    fig.suptitle("Cost-based threshold choice varies under severe stress", y=1.02)
-    fig.tight_layout()
+    fig.legend(handles, labels, frameon=False, loc="upper center", ncol=min(5, len(thresholds)), fontsize=10)
+    fig.suptitle("Cost-based threshold choice varies under severe stress", y=0.96, fontsize=12)
+    fig.tight_layout(rect=(0, 0, 1, 0.88))
     save(fig, "extended_threshold_selection_frequency")
 
 

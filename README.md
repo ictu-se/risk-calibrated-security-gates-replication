@@ -113,6 +113,7 @@ repository separation, and the reported external average precision.
 - `results/real_validation/dataset_provenance.json`
 - `results/real_validation/function_evidence.csv`
 - `figures/revision_prevalence_transport.pdf`
+- `figures/revision_precision_recall.pdf`
 - `figures/revision_coupling_sensitivity.pdf`
 - `figures/revision_aggregator_frontiers.pdf`
 - `figures/revision_real_precision_recall.pdf`

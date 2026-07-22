@@ -43,6 +43,14 @@ def main() -> None:
     coupling = {row["condition"]: row for row in rows("tables/revision_coupling_sensitivity.csv")}
     close(float(coupling["domain_period_stratified_score_permutation"]["blocked_risk_mean"]), 0.652510)
 
+    aggregators = {row["method"]: row for row in rows("tables/revision_aggregator_comparison.csv")}
+    assert set(aggregators) == {
+        "alert_count", "change_criticality_only", "cost_sensitive_logistic",
+        "fault_severity_oracle", "fixed_weighted_sum", "mandatory_core_stage", "max_normalized_stage",
+        "normalized_sum", "security_stage_only", "unweighted_sum",
+    }
+    close(float(aggregators["fault_severity_oracle"]["test_precision_mean"]), 1.0)
+
     provenance = json.loads((ROOT / "results/real_validation/dataset_provenance.json").read_text(encoding="utf-8"))
     assert provenance["pairs"] == 4547 and provenance["projects"] == 660
     assert provenance["labels_generated"] is False and provenance["code_generated"] is False

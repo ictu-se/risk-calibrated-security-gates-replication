@@ -191,24 +191,38 @@ def select_threshold(changes: list[dict], faults: list[dict], scores: dict[str, 
     return best[1], best[2]
 
 
-def aggregator_scores(changes: list[dict], evidence: list[dict]) -> dict[str, dict[str, float]]:
+def aggregator_scores(changes: list[dict], faults: list[dict], evidence: list[dict]) -> dict[str, dict[str, float]]:
     evidence_by_id = {row["change_id"]: row for row in evidence}
+    max_fault_severity: dict[str, float] = defaultdict(float)
+    for fault in faults:
+        cid = fault["change_id"]
+        max_fault_severity[cid] = max(max_fault_severity[cid], float(fault["severity"]))
     train_ids = {change["change_id"] for change in changes if change["period"] in TRAIN_PERIODS}
     train_matrix = np.asarray([[float(evidence_by_id[cid][field]) for field in STAGE_FIELDS] for cid in sorted(train_ids)])
     p95 = np.quantile(train_matrix, 0.95, axis=0)
     p95[p95 <= 0] = 1.0
+    # Predeclared, non-learned weights proportional to the generator's primary
+    # stage-signal magnitudes. Mean normalization preserves the score scale.
+    specialist_weights = np.asarray([4.5, 5.2, 5.8, 5.4, 4.8, 4.6, 3.4], dtype=float)
+    specialist_weights /= specialist_weights.mean()
     methods: dict[str, dict[str, float]] = defaultdict(dict)
     for change in changes:
         cid = change["change_id"]
         raw = np.asarray([float(evidence_by_id[cid][field]) for field in STAGE_FIELDS])
         normalized = raw / p95
         methods["unweighted_sum"][cid] = float(raw.sum())
+        methods["fixed_weighted_sum"][cid] = float((raw * specialist_weights).sum())
         methods["normalized_sum"][cid] = float(normalized.sum())
         methods["max_normalized_stage"][cid] = float(normalized.max())
         methods["alert_count"][cid] = float((raw > 0).sum())
         core = [STAGE_FIELDS.index("score_security"), STAGE_FIELDS.index("score_policy"), STAGE_FIELDS.index("score_dependency")]
         methods["mandatory_core_stage"][cid] = float((normalized[core] >= 1.0).any())
         methods["security_stage_only"][cid] = float(raw[STAGE_FIELDS.index("score_security")])
+        methods["change_criticality_only"][cid] = float(change["criticality"])
+        # This label-derived rule is an explicit oracle upper bound, not a
+        # deployable baseline. It shows what a severity-only gate would obtain
+        # if the generator's hidden fault severity were already known.
+        methods["fault_severity_oracle"][cid] = max_fault_severity.get(cid, 0.0)
 
     ordered = [change["change_id"] for change in changes]
     x = np.asarray([[float(evidence_by_id[cid][field]) for field in STAGE_FIELDS] for cid in ordered])
@@ -231,7 +245,7 @@ def aggregator_comparison(changes: list[dict], faults: list[dict], evidence: lis
     train_faults = [fault for fault in faults if fault["change_id"] in train_ids]
     test_faults = [fault for fault in faults if fault["change_id"] in test_ids]
     rows = []
-    for method, scores in aggregator_scores(changes, evidence).items():
+    for method, scores in aggregator_scores(changes, faults, evidence).items():
         threshold, train_metrics = select_threshold(train_changes, train_faults, {cid: scores[cid] for cid in train_ids})
         test_metrics = evaluate_scores(test_changes, test_faults, {cid: scores[cid] for cid in test_ids}, threshold)
         rows.append({
@@ -303,10 +317,10 @@ def plot_aggregators(rows: list[dict]) -> None:
         ax.scatter(x, y, s=60, label=row["method"].replace("_", " "))
     ax.set_xlabel("Reviewed changes in held-out periods (%)")
     ax.set_ylabel("Blocked risk in held-out periods (%)")
-    ax.set_xlim(38, 94)
+    ax.set_xlim(0, 101)
     ax.set_ylim(61, 101)
     ax.grid(alpha=0.25)
-    ax.legend(loc="lower right", fontsize=7, frameon=True)
+    ax.legend(loc="lower left", fontsize=6.8, frameon=True, ncol=2)
     fig.tight_layout()
     fig.savefig(FIGURES / "revision_aggregator_frontiers.pdf")
     fig.savefig(FIGURES / "revision_aggregator_frontiers.png", dpi=320)

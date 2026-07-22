@@ -183,7 +183,7 @@ def plot_stress_profiles() -> None:
     ax.set_ylim(80, 101)
     ax.set_ylabel("Blocked risk (%)")
     ax.grid(axis="y", alpha=0.25)
-    ax.set_title("Stress profiles expose calibration drift")
+    ax.set_title("Stress profiles expose threshold instability")
     save(fig, "full_stress_profile_coverage")
 
 
@@ -223,7 +223,7 @@ def plot_cost_scenarios() -> None:
     handles1, labels1 = ax1.get_legend_handles_labels()
     handles2, labels2 = ax2.get_legend_handles_labels()
     ax1.legend(handles1 + handles2, labels1 + labels2, frameon=False, loc="upper left")
-    ax1.set_title("Cost assumptions shift calibrated threshold choices")
+    ax1.set_title("Cost assumptions shift threshold choices")
     save(fig, "full_cost_scenario_thresholds")
 
 

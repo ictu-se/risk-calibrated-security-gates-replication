@@ -89,10 +89,14 @@ marginals.
 
 The original gate sums non-negative stage evidence and routes a change when the
 sum reaches a threshold in `{1,2,3,5,8,11,14,17,20,25}`. The comparison uses the
-same seeded period partitions for unweighted sum, normalized sum, maximum stage,
-alert count, mandatory-core stage, security-only, and regularized logistic
-aggregation. Scaling, fitting, and threshold selection use the selection periods
-only. Paired comparisons retain the seed identity.
+same seeded period partitions for unweighted sum, a fixed weighted sum whose
+weights are proportional to the declared primary-stage signal magnitudes,
+normalized sum, maximum stage, alert count, mandatory-core stage,
+security-only, change-criticality-only, regularized logistic aggregation, and
+a fault-severity oracle. The oracle
+consumes the generator's hidden severity label and is reported only as an
+unattainable upper bound. Scaling, fitting, and threshold selection use the
+selection periods only. Paired comparisons retain the seed identity.
 
 The decision loss is dimensionless. Its coefficients are fixed before model
 comparison:
