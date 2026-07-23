@@ -1,0 +1,28 @@
+{
+  "unit": "GitHub-reviewed advisory",
+  "input_sha256": "26c2156764dedd6c362799a26e1e6e066d1baec5b69e2e5c0d7007f79bded23a",
+  "non_withdrawn_cases": 32281,
+  "selection_cases": 14265,
+  "selection_kev": 77,
+  "test_cases": 18016,
+  "test_kev": 47,
+  "train_through": 2022,
+  "test_from": 2023,
+  "normalization": "selection-cohort p95, clipped to [0,1]",
+  "stage_scales": {
+    "severity": 1.0,
+    "remediation": 2.791759469228055,
+    "breadth": 2.302585092994046,
+    "version_complexity": 2.3978952727983707,
+    "substantiation": 2.8903717578961645,
+    "disclosure_detail": 7.410347097821024
+  },
+  "outcome_fields_excluded_from_evidence": [
+    "kev_linked",
+    "kev_date_added",
+    "kev_due_date",
+    "publication_to_kev_days",
+    "known_ransomware_use"
+  ],
+  "interpretation": "retrospective advisory-level CI attention audit; not project reachability or prospective exploit prediction"
+}

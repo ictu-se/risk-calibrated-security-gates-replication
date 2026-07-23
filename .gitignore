@@ -5,6 +5,3 @@ __pycache__/
 venv/
 .mypy_cache/
 .pytest_cache/
-data/primevul/
-results/real_validation/scanner_worktree/
-results/real_validation/semgrep_output.json

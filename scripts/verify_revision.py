@@ -51,20 +51,28 @@ def main() -> None:
     }
     close(float(aggregators["fault_severity_oracle"]["test_precision_mean"]), 1.0)
 
-    provenance = json.loads((ROOT / "results/real_validation/dataset_provenance.json").read_text(encoding="utf-8"))
-    assert provenance["pairs"] == 4547 and provenance["projects"] == 660
-    assert provenance["labels_generated"] is False and provenance["code_generated"] is False
+    provenance = json.loads((ROOT / "results/real_gate_validation/dataset_provenance.json").read_text(encoding="utf-8"))
+    assert provenance["non_withdrawn_cases"] == 32281
+    assert provenance["selection_cases"] == 14265 and provenance["selection_kev"] == 77
+    assert provenance["test_cases"] == 18016 and provenance["test_kev"] == 47
+    assert "kev_linked" in provenance["outcome_fields_excluded_from_evidence"]
+    assert "known_ransomware_use" in provenance["outcome_fields_excluded_from_evidence"]
 
-    evidence = rows("results/real_validation/function_evidence.csv")
-    selection = {row["project"] for row in evidence if row["partition"] == "selection"}
-    test = {row["project"] for row in evidence if row["partition"] == "test"}
-    assert selection.isdisjoint(test)
-    assert len(selection) == 478 and len(test) == 182
+    evidence = rows("results/real_gate_validation/advisory_evidence.csv")
+    assert max(int(row["published_year"]) for row in evidence if row["partition"] == "selection") <= 2022
+    assert min(int(row["published_year"]) for row in evidence if row["partition"] == "test") >= 2023
 
-    real = {row["method"]: row for row in rows("tables/revision_real_validation_summary.csv")}
-    close(float(real["regularized_combiner"]["average_precision"]), 0.506331)
-    assert int(real["regularized_combiner"]["tp"]) == 2059
-    assert int(real["regularized_combiner"]["fp"]) == 2059
+    selected_points = {
+        (row["method"], row["profile"]): row
+        for row in rows("tables/revision_real_gate_selected_points.csv")
+    }
+    balanced = selected_points[("unweighted_sum", "balanced")]
+    assert (int(balanced["tp"]), int(balanced["fp"]), int(balanced["fn"]), int(balanced["tn"])) == (45, 8707, 2, 9262)
+    close(float(balanced["blocked_risk_share"]), 0.9622641509)
+    constrained = selected_points[("regularized_combiner", "review_limited")]
+    assert (int(constrained["tp"]), int(constrained["fp"])) == (27, 594)
+    close(float(constrained["review_share"]), 0.0344693606)
+    close(float(constrained["blocked_risk_share"]), 0.6226415094)
 
     print("Revision verification passed: simulation, coupling, and external-validation invariants match.")
 

@@ -48,7 +48,15 @@ def plot_threshold_tradeoff() -> None:
     ax.set_ylabel("Percent")
     ax.set_ylim(-2, 105)
     ax.grid(alpha=0.25)
-    ax.legend(frameon=False, loc="lower left", ncol=2)
+    # Keep the legend outside the data region so it does not obscure the
+    # near-zero bad-block curve or its markers.
+    ax.legend(
+        frameon=False,
+        loc="upper center",
+        bbox_to_anchor=(0.5, -0.18),
+        ncol=4,
+    )
+    fig.subplots_adjust(bottom=0.24)
     ax.set_title("Threshold selection trades escaped risk against review interruption")
     save(fig, "full_threshold_tradeoff")
 

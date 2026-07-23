@@ -1,7 +1,7 @@
 # Cost-sensitive security gates for CI pipelines
 
-Replication package for the controlled simulation and external function-level
-validation. The package contains experiment code, versioned configurations,
+Replication package for the controlled simulation and advisory-level external
+validation. The package contains experiment code, pinned data snapshots,
 derived results, and figure/table builders. It contains no manuscript or
 submission files.
 
@@ -10,25 +10,21 @@ submission files.
 The first experiment is a controlled simulation with 960 generated changes,
 615 generated faulty changes, and 60 seeded campaigns. It supports sensitivity
 and decision analysis, not a production-validity claim. The external experiment
-uses 4,547 vulnerable/patched PrimeVul function pairs from 660 open-source
-projects and deterministic Semgrep findings. Its repository-disjoint result is
-negative: the strongest combiner has average precision 0.506 against a 0.500
-class-prior baseline.
+uses 32,281 non-withdrawn GitHub-reviewed security advisories and observed
+exploitation outcomes from the CISA Known Exploited Vulnerabilities (KEV)
+catalog. It is a retrospective advisory-attention audit; it does not establish
+project exposure, dependency reachability, or prospective exploitation.
 
 ## Contents
 
 - `scripts/`: deterministic experiment entry points and verification checks.
-- `configs/`: versioned Semgrep rules for the real-function study.
+- `data/external/`: pinned advisory evidence and CISA KEV provenance snapshots.
 - `docs/`: complete controlled-generator specification.
-- `results/`: generated campaign outputs and publishable external evidence.
+- `results/`: generated campaign outputs and advisory-level evidence.
 - `tables/`: derived CSV summaries used for manuscript tables.
 - `figures/`: vector PDF and 320-dpi PNG figures generated from results.
 - `case_study/`: local REST interface-feasibility service.
 - `requirements.txt`: pinned Python dependencies.
-
-Raw PrimeVul function text and the temporary scanner worktree are intentionally
-excluded. Derived external evidence contains hashes, labels, project identifiers,
-stage counts, partitions, and predictions, but not function bodies or commit IDs.
 
 ## Environment
 
@@ -53,33 +49,25 @@ python scripts/plot_full_figures.py
 python scripts/plot_extended_figures.py
 ```
 
-The revision scripts generate complete confusion matrices, prevalence transport,
-paired ablations, coupling permutations, and aggregator comparisons. The generator
-and exact cost coefficients are documented in
+These entry points generate complete confusion matrices, prevalence transport,
+paired ablations, coupling permutations, and aggregator comparisons. The
+generator and exact cost coefficients are documented in
 `docs/revision_generator_specification.md`.
 
-## External validation
+## Advisory-level external validation
 
-Obtain the original paired PrimeVul release from its public distribution and
-place the following files under `data/primevul/`, or pass their paths explicitly:
-
-- `primevul_train_paired.jsonl`
-- `primevul_test_paired.jsonl`
-
-Expected SHA-256 checksums are recorded in
-`results/real_validation/dataset_provenance.json`. Run:
+The package includes the normalized advisory evidence and pinned source
+manifests required by the external audit. Run:
 
 ```bash
-python scripts/run_real_primevul_validation.py \
-  --inputs data/primevul/primevul_train_paired.jsonl \
-           data/primevul/primevul_test_paired.jsonl \
-  --semgrep semgrep
+python scripts/run_real_ghsa_kev_gate.py
 ```
 
-The script keeps both states of a pair in one stable project partition, fits
-scaling and the regularized combiner on selection projects only, and evaluates
-on disjoint test projects. It writes source functions only to the ignored local
-scanner worktree.
+The script excludes withdrawn advisories, links CVE aliases exactly to CISA
+KEV, freezes scaling and threshold selection on advisories published through
+2022, and evaluates on the 2023--2026 cohort. KEV membership, KEV dates,
+ransomware status, and publication-to-KEV timing are excluded from every score.
+They are used only after scoring to define the observed outcome and risk weight.
 
 ## Interface feasibility
 
@@ -98,8 +86,8 @@ python scripts/verify_revision.py
 ```
 
 The checks verify the frozen simulation scale and threshold counts, confusion
-identities, prevalence transport, coupling statistics, external-data provenance,
-repository separation, and the reported external average precision.
+identities, prevalence transport, coupling statistics, temporal cohort
+separation, outcome-feature exclusion, and external risk--workload invariants.
 
 ## Main reported outputs
 
@@ -108,12 +96,13 @@ repository separation, and the reported external average precision.
 - `tables/revision_coupling_sensitivity.csv`
 - `tables/revision_aggregator_comparison.csv`
 - `tables/revision_paired_ablation_differences.csv`
-- `tables/revision_real_validation_summary.csv`
-- `tables/revision_real_stage_availability.csv`
-- `results/real_validation/dataset_provenance.json`
-- `results/real_validation/function_evidence.csv`
+- `tables/revision_real_gate_selected_points.csv`
+- `tables/revision_real_gate_baselines.csv`
+- `tables/revision_real_gate_temporal.csv`
+- `results/real_gate_validation/dataset_provenance.json`
+- `results/real_gate_validation/advisory_evidence.csv`
 - `figures/revision_prevalence_transport.pdf`
 - `figures/revision_precision_recall.pdf`
 - `figures/revision_coupling_sensitivity.pdf`
 - `figures/revision_aggregator_frontiers.pdf`
-- `figures/revision_real_precision_recall.pdf`
+- `figures/revision_real_gate_frontier.pdf`

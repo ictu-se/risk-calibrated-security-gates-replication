@@ -1,0 +1,9 @@
+{
+  "source_url": "https://codeload.github.com/github/advisory-database/tar.gz/a72837d8e4e22124f101e99f18819b53429abd64",
+  "git_commit": "a72837d8e4e22124f101e99f18819b53429abd64",
+  "acquisition_mode": "reused_existing_archive",
+  "archive_name": "github_advisory_database_main.tar.gz",
+  "sha256": "35b466255f863750bd78ea71689ef9560c4869138a6fe6bea774236adbb688b2",
+  "reviewed_records": 33148,
+  "unreviewed_records": 313074
+}
