@@ -3,5 +3,4 @@ matplotlib==3.10.5
 numpy==2.3.2
 scikit-learn==1.7.1
 scipy==1.16.1
-semgrep==1.136.0
 uvicorn==0.35.0

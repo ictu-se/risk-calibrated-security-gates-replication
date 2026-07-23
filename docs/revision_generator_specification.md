@@ -114,4 +114,4 @@ A valid rebuild must reproduce 960 changes, 615 faulty changes, 345 controls,
 1,865 fault events, and total generated risk 16,395.47. Threshold 5 must yield
 TP=607, FP=1, FN=8, and TN=344. The revision analysis additionally verifies
 confusion identities, precision/FDR complementarity, fixed permutation counts,
-and repository-disjoint external partitions.
+and temporally separated external advisory cohorts.

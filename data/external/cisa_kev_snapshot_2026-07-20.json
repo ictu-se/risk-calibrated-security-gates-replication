@@ -1,0 +1,10 @@
+{
+  "snapshot_date": "2026-07-20",
+  "source_url": "https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json",
+  "acquisition_mode": "reused_existing_snapshot",
+  "snapshot_name": "known_exploited_vulnerabilities_2026-07-20.json",
+  "sha256": "41d27023a5912a49ca2b06370550fa6da50e35794c269766a6332618d82f243e",
+  "catalog_version": "2026.07.16",
+  "date_released": "2026-07-16T17:00:15.6845Z",
+  "records": 1647
+}
