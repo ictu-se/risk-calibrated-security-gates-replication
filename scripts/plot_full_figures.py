@@ -31,7 +31,9 @@ def label(value: str) -> str:
 
 def save(fig: plt.Figure, name: str) -> None:
     FIGURES.mkdir(parents=True, exist_ok=True)
-    fig.savefig(FIGURES / f"{name}.pdf", bbox_inches="tight")
+    # Keep rasterized artists inside otherwise-vector PDFs above the journal's
+    # 300-dpi minimum.
+    fig.savefig(FIGURES / f"{name}.pdf", dpi=320, bbox_inches="tight")
     fig.savefig(FIGURES / f"{name}.png", dpi=320, bbox_inches="tight")
     plt.close(fig)
 
@@ -40,8 +42,8 @@ def plot_threshold_tradeoff() -> None:
     rows = read_rows("threshold_operating_points.csv")
     x = [f(row["threshold"]) for row in rows]
     fig, ax = plt.subplots(figsize=(9.5, 4.8))
-    ax.plot(x, [f(row["blocked_risk_pct"]) for row in rows], marker="o", linewidth=2.2, label="Blocked risk")
-    ax.plot(x, [f(row["high_risk_blocked_pct"]) for row in rows], marker="s", linewidth=2.2, label="High-risk blocked")
+    ax.plot(x, [f(row["blocked_risk_pct"]) for row in rows], marker="o", linewidth=2.2, label="Held-change risk coverage")
+    ax.plot(x, [f(row["high_risk_blocked_pct"]) for row in rows], marker="s", linewidth=2.2, label="High-severity held-change risk")
     ax.plot(x, [f(row["change_recall_pct"]) for row in rows], marker="^", linewidth=2.2, label="Faulty-change recall")
     ax.plot(x, [f(row["bad_block_rate_pct"]) for row in rows], marker="d", linewidth=2.0, label="Bad-block rate")
     ax.set_xlabel("Gate threshold")
@@ -68,7 +70,7 @@ def plot_workload_frontier() -> None:
     for row in rows:
         ax.annotate(row["threshold"], (f(row["reviewed_changes"]), f(row["blocked_risk_pct"])), textcoords="offset points", xytext=(5, 4), fontsize=8)
     ax.set_xlabel("Reviewed/blocked changes")
-    ax.set_ylabel("Blocked risk (%)")
+    ax.set_ylabel("Held-change risk coverage (%)")
     ax.set_ylim(35, 102)
     ax.grid(alpha=0.25)
     ax.set_title("Risk-burden frontier for gate thresholds")
@@ -100,9 +102,9 @@ def plot_stage_ablation() -> None:
     ax.set_yticks(y)
     ax.set_yticklabels([label(row["configuration"]) for row in rows], fontsize=8)
     ax.invert_yaxis()
-    ax.set_xlabel("Blocked-risk loss (%)")
+    ax.set_xlabel("Held-change risk coverage loss (%)")
     ax.grid(axis="x", alpha=0.25)
-    ax.set_title("Removing assurance stages reduces blocked-risk coverage")
+    ax.set_title("Removing assurance stages reduces held-change risk coverage")
     save(fig, "full_stage_ablation_loss")
 
 
@@ -130,8 +132,8 @@ def plot_capacity() -> None:
     rows = [row for row in read_rows("capacity_sensitivity_core.csv") if row["capacity"] != "all"]
     x = [f(row["reviewed_changes"]) for row in rows]
     fig, ax = plt.subplots(figsize=(8.8, 4.8))
-    ax.plot(x, [f(row["blocked_risk_pct"]) for row in rows], marker="o", linewidth=2.2, label="Blocked risk")
-    ax.plot(x, [f(row["high_risk_blocked_pct"]) for row in rows], marker="s", linewidth=2.2, label="High-risk blocked")
+    ax.plot(x, [f(row["blocked_risk_pct"]) for row in rows], marker="o", linewidth=2.2, label="Held-change risk coverage")
+    ax.plot(x, [f(row["high_risk_blocked_pct"]) for row in rows], marker="s", linewidth=2.2, label="High-severity held-change risk")
     ax.set_xlabel("Review capacity")
     ax.set_ylabel("Percent")
     ax.set_ylim(0, 105)
@@ -154,11 +156,11 @@ def plot_capacity_targets() -> None:
             linewidth=2.0,
             label=f"t={threshold}",
         )
-    ax.set_xlabel("Blocked-risk target (%)")
+    ax.set_xlabel("Held-change risk target (%)")
     ax.set_ylabel("Minimum reviewed changes")
     ax.grid(alpha=0.25)
     ax.legend(frameon=False, ncol=2)
-    ax.set_title("Capacity needed to reach risk-reduction targets")
+    ax.set_title("Capacity needed to reach held-change risk coverage targets")
     save(fig, "full_capacity_targets")
 
 
@@ -169,7 +171,7 @@ def plot_domain_period() -> None:
     ax1.bar(range(len(domain)), [f(row["blocked_risk_pct"]) for row in domain], color="#72b7b2")
     ax1.set_xticks(range(len(domain)))
     ax1.set_xticklabels([label(row["domain"]) for row in domain], rotation=35, ha="right", fontsize=8)
-    ax1.set_ylabel("Blocked risk (%)")
+    ax1.set_ylabel("Held-change risk coverage (%)")
     ax1.set_title("Domain")
     ax1.grid(axis="y", alpha=0.25)
     ax2.bar(range(len(period)), [f(row["blocked_risk_pct"]) for row in period], color="#f58518")
@@ -189,7 +191,7 @@ def plot_stress_profiles() -> None:
     ax.set_xticks(x)
     ax.set_xticklabels([label(row["profile"]) for row in rows], rotation=25, ha="right", fontsize=8)
     ax.set_ylim(80, 101)
-    ax.set_ylabel("Blocked risk (%)")
+    ax.set_ylabel("Held-change risk coverage (%)")
     ax.grid(axis="y", alpha=0.25)
     ax.set_title("Stress profiles expose threshold instability")
     save(fig, "full_stress_profile_coverage")
@@ -209,7 +211,7 @@ def plot_threshold_stability() -> None:
             label=dimension,
         )
     ax.set_xlabel("Gate threshold")
-    ax.set_ylabel("Blocked-risk spread across groups (percentage points)")
+    ax.set_ylabel("Held-change risk spread across groups (percentage points)")
     ax.grid(alpha=0.25)
     ax.legend(frameon=False)
     ax.set_title("Higher thresholds amplify deployment-specific drift")
@@ -240,7 +242,7 @@ def plot_severity() -> None:
     fig, ax = plt.subplots(figsize=(7.8, 4.6))
     ax.plot([f(row["min_severity"]) for row in rows], [f(row["blocked_risk_pct"]) for row in rows], marker="o", linewidth=2.2, color="#54a24b")
     ax.set_xlabel("Minimum severity")
-    ax.set_ylabel("Blocked risk (%)")
+    ax.set_ylabel("Held-change risk coverage (%)")
     ax.set_ylim(88, 101)
     ax.grid(alpha=0.25)
     ax.set_title("Severity-filtered risk remains largely covered")

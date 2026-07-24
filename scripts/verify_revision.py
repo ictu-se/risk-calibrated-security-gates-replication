@@ -55,6 +55,12 @@ def main() -> None:
     assert provenance["non_withdrawn_cases"] == 32281
     assert provenance["selection_cases"] == 14265 and provenance["selection_kev"] == 77
     assert provenance["test_cases"] == 18016 and provenance["test_kev"] == 47
+    assert provenance["selection_test_cve_overlap"] == 0
+    assert provenance["maximum_advisories_per_cve"] == 1
+    assert provenance["duplicate_cves"] == 0
+    assert provenance["selection_advisories_without_cve"] == 1160
+    assert provenance["test_advisories_without_cve"] == 2258
+    assert provenance["epss_matched_test_cases"] == 15305
     assert "kev_linked" in provenance["outcome_fields_excluded_from_evidence"]
     assert "known_ransomware_use" in provenance["outcome_fields_excluded_from_evidence"]
 
@@ -67,14 +73,26 @@ def main() -> None:
         for row in rows("tables/revision_real_gate_selected_points.csv")
     }
     balanced = selected_points[("unweighted_sum", "balanced")]
-    assert (int(balanced["tp"]), int(balanced["fp"]), int(balanced["fn"]), int(balanced["tn"])) == (45, 8707, 2, 9262)
-    close(float(balanced["blocked_risk_share"]), 0.9622641509)
+    assert tuple(int(balanced[key]) for key in (
+        "routed_observed_kev", "routed_unlabeled",
+        "missed_observed_kev", "unrouted_unlabeled",
+    )) == (45, 8707, 2, 9262)
+    close(float(balanced["observed_kev_risk_coverage"]), 0.9622641509)
+    for metric in ("observed_kev_yield", "kev_recall", "review_share", "observed_kev_risk_coverage"):
+        close(float(balanced[f"{metric}_cve_ci_low"]), float(balanced[f"{metric}_ci_low"]))
+        close(float(balanced[f"{metric}_cve_ci_high"]), float(balanced[f"{metric}_ci_high"]))
     constrained = selected_points[("regularized_combiner", "review_limited")]
-    assert (int(constrained["tp"]), int(constrained["fp"])) == (27, 594)
+    assert (int(constrained["routed_observed_kev"]), int(constrained["routed_unlabeled"])) == (27, 594)
     close(float(constrained["review_share"]), 0.0344693606)
-    close(float(constrained["blocked_risk_share"]), 0.6226415094)
+    close(float(constrained["observed_kev_risk_coverage"]), 0.6226415094)
 
-    print("Revision verification passed: simulation, coupling, and external-validation invariants match.")
+    cve_dedup = rows("tables/revision_real_gate_cve_dedup_sensitivity.csv")
+    assert len(cve_dedup) == 2
+    assert all(int(row["duplicate_cves"]) == 0 for row in cve_dedup)
+    assert all(row["advisories_before"] == row["advisories_after_cve_deduplication"] for row in cve_dedup)
+    assert all(row["point_estimates_changed"] == "False" for row in cve_dedup)
+
+    print("Revision verification passed: simulation, coupling, and retrospective advisory-audit invariants match.")
 
 
 if __name__ == "__main__":

@@ -1,30 +1,35 @@
 #!/usr/bin/env python3
-"""External cost-sensitive gate validation with GHSA advisories and CISA KEV.
+"""Retrospective cost-sensitive advisory audit with GHSA, CISA KEV, and EPSS.
 
-The unit is a real GitHub-reviewed security advisory routed to a bounded CI
-attention queue.  Evidence uses advisory fields only; KEV linkage and known
-ransomware use are outcomes and never enter a gate score.  Thresholds and
-normalization are selected on advisories published through 2022 and evaluated
-on advisories published from 2023 onward.
+The unit is a real GitHub-reviewed security advisory routed to a bounded
+attention queue. KEV linkage is a selective observed-positive label; non-KEV
+records remain unlabeled and are never described as confirmed negatives.
+Normalization, combiner fitting, and threshold selection use advisories
+published through 2022 and are audited on later publication cohorts in the
+same current metadata snapshot. Current EPSS is included only as a strong
+retrospective ranking baseline, not as an as-of-publication feature.
 """
 
 from __future__ import annotations
 
 import csv
+import gzip
 import hashlib
 import json
 import math
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
 from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import average_precision_score
 from sklearn.preprocessing import StandardScaler
 
 
 ROOT = Path(__file__).resolve().parents[1]
 INPUT = ROOT / "data" / "external" / "ghsa_kev_ci_cases.csv"
+EPSS_INPUT = ROOT / "data" / "external" / "epss_scores-2026-07-20.csv.gz"
 OUT = ROOT / "results" / "real_gate_validation"
 TABLES = ROOT / "tables"
 FIGURES = ROOT / "figures"
@@ -43,11 +48,10 @@ STAGES = (
     "disclosure_detail",
 )
 
-LOSS_PROFILES = {
-    "risk_averse": (1.00, 0.10, 0.10),
-    "balanced": (0.65, 0.35, 0.15),
-    "review_limited": (0.32, 0.95, 0.12),
-    "false_block_sensitive": (0.45, 0.25, 1.20),
+ADVISORY_LOSS_PROFILES = {
+    "risk_averse": (1.00, 0.10),
+    "balanced": (0.65, 0.35),
+    "review_limited": (0.32, 0.95),
 }
 
 SEVERITY = {"UNKNOWN": 0.0, "LOW": 0.25, "MODERATE": 0.50, "HIGH": 0.75, "CRITICAL": 1.0}
@@ -100,6 +104,16 @@ def load_cases() -> list[dict]:
     return cases
 
 
+def load_epss() -> dict[str, float]:
+    if not EPSS_INPUT.exists():
+        raise FileNotFoundError(f"missing pinned FIRST EPSS snapshot: {EPSS_INPUT}")
+    with gzip.open(EPSS_INPUT, "rt", encoding="utf-8", newline="") as handle:
+        first = handle.readline()
+        if not first.startswith("#model_version:"):
+            raise ValueError("unexpected EPSS snapshot header")
+        return {row["cve"]: float(row["epss"]) for row in csv.DictReader(handle)}
+
+
 def raw_stage_values(case: dict) -> dict[str, float]:
     return {
         "severity": SEVERITY.get(str(case.get("severity", "UNKNOWN")).upper(), 0.0),
@@ -123,6 +137,8 @@ def build_evidence(cases: list[dict]) -> tuple[list[dict], dict[str, float]]:
         stage_scores = {stage: min(1.0, stage_raw[stage] / scales[stage]) for stage in STAGES}
         rows.append({
             "advisory_id": case["advisory_id"],
+            "cve_ids": case.get("cve_ids", ""),
+            "primary_ecosystem": case.get("primary_ecosystem", "") or "unknown",
             "published_year": case["published_year"],
             "partition": case["partition"],
             "label": case["label"],
@@ -150,25 +166,31 @@ def learned_scores(evidence: list[dict]) -> dict[str, float]:
 def metrics(rows: list[dict], scores: dict[str, float], threshold: float) -> dict:
     selected = [row for row in rows if scores[row["advisory_id"]] >= threshold]
     selected_ids = {row["advisory_id"] for row in selected}
-    positives = [row for row in rows if row["label"] == 1]
-    negatives = [row for row in rows if row["label"] == 0]
-    tp = sum(row["label"] == 1 for row in selected)
-    fp = sum(row["label"] == 0 for row in selected)
-    fn = len(positives) - tp
-    tn = len(negatives) - fp
+    observed = [row for row in rows if row["label"] == 1]
+    unlabeled = [row for row in rows if row["label"] == 0]
+    routed_observed = sum(row["label"] == 1 for row in selected)
+    routed_unlabeled = sum(row["label"] == 0 for row in selected)
+    missed_observed = len(observed) - routed_observed
+    unrouted_unlabeled = len(unlabeled) - routed_unlabeled
     total_risk = sum(float(row["risk_weight"]) for row in rows)
     blocked_risk = sum(float(row["risk_weight"]) for row in rows if row["advisory_id"] in selected_ids)
-    precision = tp / (tp + fp) if tp + fp else 0.0
-    recall = tp / len(positives) if positives else 0.0
-    review_share = (tp + fp) / len(rows) if rows else 0.0
-    bad_block = fp / len(negatives) if negatives else 0.0
-    blocked_risk_share = blocked_risk / total_risk if total_risk else 0.0
+    observed_yield = routed_observed / len(selected) if selected else 0.0
+    recall = routed_observed / len(observed) if observed else 0.0
+    review_share = len(selected) / len(rows) if rows else 0.0
+    non_kev_routed_share = routed_unlabeled / len(selected) if selected else 0.0
+    risk_coverage = blocked_risk / total_risk if total_risk else 0.0
     return {
-        "threshold": float(threshold), "cases": len(rows), "kev_cases": len(positives),
-        "tp": tp, "fp": fp, "fn": fn, "tn": tn, "precision": precision,
-        "false_discovery_rate": 1.0 - precision if tp + fp else 0.0,
-        "recall": recall, "bad_block_rate": bad_block, "review_share": review_share,
-        "blocked_risk_share": blocked_risk_share, "escaped_risk_share": 1.0 - blocked_risk_share,
+        "threshold": float(threshold), "cases": len(rows), "kev_cases": len(observed),
+        "routed_observed_kev": routed_observed,
+        "routed_unlabeled": routed_unlabeled,
+        "missed_observed_kev": missed_observed,
+        "unrouted_unlabeled": unrouted_unlabeled,
+        "observed_kev_yield": observed_yield,
+        "non_kev_routed_share": non_kev_routed_share,
+        "kev_recall": recall,
+        "review_share": review_share,
+        "observed_kev_risk_coverage": risk_coverage,
+        "missed_observed_kev_risk": 1.0 - risk_coverage,
     }
 
 
@@ -180,12 +202,12 @@ def candidate_thresholds(values: list[float], method: str) -> list[float]:
 
 
 def choose_threshold(rows: list[dict], scores: dict[str, float], method: str, profile: str) -> tuple[float, float]:
-    alpha, beta, gamma = LOSS_PROFILES[profile]
+    alpha, beta = ADVISORY_LOSS_PROFILES[profile]
     values = [scores[row["advisory_id"]] for row in rows]
     choices = []
     for threshold in candidate_thresholds(values, method):
         result = metrics(rows, scores, threshold)
-        loss = alpha * result["escaped_risk_share"] + beta * result["review_share"] + gamma * result["bad_block_rate"]
+        loss = alpha * result["missed_observed_kev_risk"] + beta * result["review_share"]
         choices.append((loss, threshold))
     return min(choices)
 
@@ -218,26 +240,144 @@ def bootstrap(rows: list[dict], scores: dict[str, float], threshold: float, repe
         tp = int(selected_positive.sum())
         fp = int(rng.binomial(len(negatives), negative_selection_rate))
         selected_n = tp + fp
-        collected["precision"].append(tp / selected_n if selected_n else 0.0)
-        collected["recall"].append(tp / len(positives))
+        collected["observed_kev_yield"].append(tp / selected_n if selected_n else 0.0)
+        collected["kev_recall"].append(tp / len(positives))
         collected["review_share"].append(selected_n / len(rows))
-        collected["blocked_risk_share"].append(float(np.sum(weights * selected_positive) / np.sum(weights)))
+        collected["observed_kev_risk_coverage"].append(float(np.sum(weights * selected_positive) / np.sum(weights)))
     return {field: (float(np.quantile(values, 0.025)), float(np.quantile(values, 0.975))) for field, values in collected.items()}
+
+
+def ecosystem_cluster_bootstrap(
+    rows: list[dict],
+    scores: dict[str, float],
+    threshold: float,
+    repetitions: int = BOOTSTRAP_REPETITIONS,
+) -> dict[str, tuple[float, float]]:
+    """Resample ecosystem clusters to expose cross-ecosystem dependence."""
+    grouped: dict[str, list[dict]] = defaultdict(list)
+    for row in rows:
+        grouped[row["primary_ecosystem"]].append(row)
+    clusters = sorted(grouped)
+    rng = np.random.default_rng(SEED + 1)
+    collected: dict[str, list[float]] = defaultdict(list)
+    for _ in range(repetitions):
+        sample = []
+        for index in rng.integers(0, len(clusters), size=len(clusters)):
+            sample.extend(grouped[clusters[index]])
+        result = metrics(sample, scores, threshold)
+        if result["kev_cases"] == 0:
+            continue
+        for field in ("observed_kev_yield", "kev_recall", "review_share", "observed_kev_risk_coverage"):
+            collected[field].append(result[field])
+    return {
+        field: (float(np.quantile(values, 0.025)), float(np.quantile(values, 0.975)))
+        for field, values in collected.items()
+    }
+
+
+def cve_cluster_bootstrap(
+    rows: list[dict],
+    scores: dict[str, float],
+    threshold: float,
+    singleton_intervals: dict[str, tuple[float, float]] | None = None,
+    repetitions: int = BOOTSTRAP_REPETITIONS,
+) -> dict[str, tuple[float, float]]:
+    """Resample CVE clusters; CVE-less advisories remain distinct clusters."""
+    grouped: dict[str, list[dict]] = defaultdict(list)
+    for row in rows:
+        cves = [value for value in row["cve_ids"].split("|") if value]
+        if len(cves) > 1:
+            raise AssertionError("CVE cluster audit expects at most one CVE per advisory")
+        key = cves[0] if cves else f"advisory:{row['advisory_id']}"
+        grouped[key].append(row)
+    # When every CVE/advisory cluster is a singleton, CVE-cluster resampling is
+    # exactly advisory resampling. Reuse the already-computed intervals.
+    if singleton_intervals is not None and all(len(group) == 1 for group in grouped.values()):
+        return singleton_intervals
+    clusters = sorted(grouped)
+    rng = np.random.default_rng(SEED + 2)
+    collected: dict[str, list[float]] = defaultdict(list)
+    for _ in range(repetitions):
+        sample = []
+        for index in rng.integers(0, len(clusters), size=len(clusters)):
+            sample.extend(grouped[clusters[index]])
+        result = metrics(sample, scores, threshold)
+        if result["kev_cases"] == 0:
+            continue
+        for field in ("observed_kev_yield", "kev_recall", "review_share", "observed_kev_risk_coverage"):
+            collected[field].append(result[field])
+    return {
+        field: (float(np.quantile(values, 0.025)), float(np.quantile(values, 0.975)))
+        for field, values in collected.items()
+    }
+
+
+def budget_rows(
+    rows: list[dict],
+    score_sets: dict[str, dict[str, float]],
+    budgets: tuple[float, ...] = (0.01, 0.03, 0.05, 0.10),
+) -> list[dict]:
+    outputs = []
+    prevalence = sum(row["label"] for row in rows) / len(rows)
+    labels = np.asarray([row["label"] for row in rows], dtype=int)
+    for method, scores in score_sets.items():
+        values = np.asarray([scores[row["advisory_id"]] for row in rows], dtype=float)
+        ap = float(average_precision_score(labels, values))
+        ranked = sorted(rows, key=lambda row: (-scores[row["advisory_id"]], row["advisory_id"]))
+        for budget in budgets:
+            routed = ranked[: max(1, math.ceil(budget * len(ranked)))]
+            routed_ids = {row["advisory_id"] for row in routed}
+            routed_kev = sum(row["label"] for row in routed)
+            risk_total = sum(float(row["risk_weight"]) for row in rows)
+            risk_routed = sum(float(row["risk_weight"]) for row in rows if row["advisory_id"] in routed_ids)
+            observed_yield = routed_kev / len(routed)
+            outputs.append({
+                "method": method,
+                "matched_cases": len(rows),
+                "matched_kev": int(labels.sum()),
+                "average_precision": ap,
+                "budget": budget,
+                "routed": len(routed),
+                "routed_observed_kev": routed_kev,
+                "observed_kev_yield": observed_yield,
+                "lift_over_random": observed_yield / prevalence if prevalence else 0.0,
+                "kev_recall": routed_kev / int(labels.sum()) if labels.sum() else 0.0,
+                "observed_kev_risk_coverage": risk_routed / risk_total if risk_total else 0.0,
+            })
+    return outputs
+
+
+def latent_positive_sensitivity(selected_rows: list[dict]) -> list[dict]:
+    outputs = []
+    for row in selected_rows:
+        for latent_rate in (0.0, 0.001, 0.005, 0.01):
+            routed = row["routed_observed_kev"] + row["routed_unlabeled"]
+            adjusted = (
+                row["routed_observed_kev"] + latent_rate * row["routed_unlabeled"]
+            ) / routed if routed else 0.0
+            outputs.append({
+                "method": row["method"],
+                "profile": row["profile"],
+                "latent_positive_rate_among_non_kev": latent_rate,
+                "observed_kev_yield": row["observed_kev_yield"],
+                "latent_adjusted_routed_yield": adjusted,
+            })
+    return outputs
 
 
 def plot_frontier(frontier: list[dict], selected: list[dict], baselines: list[dict]) -> None:
     fig, ax = plt.subplots(figsize=(7.2, 4.8))
     x = [100.0 * row["review_share"] for row in frontier]
-    y = [100.0 * row["blocked_risk_share"] for row in frontier]
+    y = [100.0 * row["observed_kev_risk_coverage"] for row in frontier]
     ax.plot(x, y, color="#1f77b4", linewidth=2.0, label="Unweighted evidence frontier")
     markers = {"risk_averse": "o", "balanced": "s", "review_limited": "^", "false_block_sensitive": "D"}
     for row in selected:
         if row["method"] != "unweighted_sum":
             continue
-        ax.scatter(100 * row["review_share"], 100 * row["blocked_risk_share"], s=70, marker=markers[row["profile"]], label=row["profile"].replace("_", " "))
+        ax.scatter(100 * row["review_share"], 100 * row["observed_kev_risk_coverage"], s=70, marker=markers[row["profile"]], label=row["profile"].replace("_", " "))
     for row in baselines:
-        ax.scatter(100 * row["review_share"], 100 * row["blocked_risk_share"], s=55, marker="x", label=row["method"].replace("_", " "))
-    ax.set_xlabel("Advisories routed to CI attention (%)")
+        ax.scatter(100 * row["review_share"], 100 * row["observed_kev_risk_coverage"], s=55, marker="x", label=row["method"].replace("_", " "))
+    ax.set_xlabel("Advisories routed for attention (%)")
     ax.set_ylabel("Observed KEV risk covered (%)")
     ax.set_xlim(0, 101)
     ax.set_ylim(0, 101)
@@ -255,6 +395,7 @@ def main() -> None:
     TABLES.mkdir(parents=True, exist_ok=True)
     cases = load_cases()
     cases_by_id = {case["advisory_id"]: case for case in cases}
+    epss = load_epss()
     evidence, scales = build_evidence(cases)
     selection = [row for row in evidence if row["partition"] == "selection"]
     test = [row for row in evidence if row["partition"] == "test"]
@@ -268,15 +409,23 @@ def main() -> None:
 
     selected_rows = []
     for method, scores in methods.items():
-        for profile in LOSS_PROFILES:
+        for profile in ADVISORY_LOSS_PROFILES:
             loss, threshold = choose_threshold(selection, scores, method, profile)
             result = metrics(test, scores, threshold)
             intervals = bootstrap(test, scores, threshold)
+            cluster_intervals = ecosystem_cluster_bootstrap(test, scores, threshold)
+            cve_intervals = cve_cluster_bootstrap(
+                test, scores, threshold, singleton_intervals=intervals
+            )
             selected_rows.append({
                 "method": method, "profile": profile, "selection_loss": round(loss, 8),
                 **{key: round(value, 10) if isinstance(value, float) else value for key, value in result.items()},
                 **{f"{field}_ci_low": round(bounds[0], 8) for field, bounds in intervals.items()},
                 **{f"{field}_ci_high": round(bounds[1], 8) for field, bounds in intervals.items()},
+                **{f"{field}_ecosystem_ci_low": round(bounds[0], 8) for field, bounds in cluster_intervals.items()},
+                **{f"{field}_ecosystem_ci_high": round(bounds[1], 8) for field, bounds in cluster_intervals.items()},
+                **{f"{field}_cve_ci_low": round(bounds[0], 8) for field, bounds in cve_intervals.items()},
+                **{f"{field}_cve_ci_high": round(bounds[1], 8) for field, bounds in cve_intervals.items()},
             })
 
     unweighted = methods["unweighted_sum"]
@@ -285,14 +434,72 @@ def main() -> None:
         frontier.append({"method": "unweighted_sum", **metrics(test, unweighted, threshold)})
     baselines = fixed_baselines(test, cases_by_id)
 
+    cohort_sensitivity = []
+    mature_test = [row for row in test if row["published_year"] <= 2024]
+    for selected_row in selected_rows:
+        score_set = methods[selected_row["method"]]
+        cohort_sensitivity.append({
+            "cohort": "2023-2024",
+            "method": selected_row["method"],
+            "profile": selected_row["profile"],
+            **metrics(mature_test, score_set, selected_row["threshold"]),
+        })
+
     temporal = []
     for year in sorted({row["published_year"] for row in test}):
         year_rows = [row for row in test if row["published_year"] == year]
         if not any(row["label"] for row in year_rows):
             continue
-        for profile in LOSS_PROFILES:
+        for profile in ADVISORY_LOSS_PROFILES:
             threshold = next(row["threshold"] for row in selected_rows if row["method"] == "unweighted_sum" and row["profile"] == profile)
             temporal.append({"year": year, "profile": profile, **metrics(year_rows, unweighted, threshold)})
+
+    test_by_id = {row["advisory_id"]: row for row in test}
+    epss_scores = {}
+    for row in test:
+        cves = [value for value in row["cve_ids"].split("|") if value]
+        if len(cves) == 1 and cves[0] in epss:
+            epss_scores[row["advisory_id"]] = epss[cves[0]]
+    epss_matched = [test_by_id[advisory_id] for advisory_id in sorted(epss_scores)]
+    matched_ids = {row["advisory_id"] for row in epss_matched}
+    matched_score_sets = {
+        "current_epss": epss_scores,
+        "unweighted_sum": {advisory_id: methods["unweighted_sum"][advisory_id] for advisory_id in matched_ids},
+        "regularized_combiner": {advisory_id: methods["regularized_combiner"][advisory_id] for advisory_id in matched_ids},
+        "severity_only": {advisory_id: methods["severity_only"][advisory_id] for advisory_id in matched_ids},
+    }
+    budgets = budget_rows(epss_matched, matched_score_sets)
+
+    selection_cves = {
+        value for row in selection for value in row["cve_ids"].split("|") if value
+    }
+    test_cves = {
+        value for row in test for value in row["cve_ids"].split("|") if value
+    }
+    cve_counts = Counter(
+        value for row in evidence for value in row["cve_ids"].split("|") if value
+    )
+    selection_no_cve = sum(not row["cve_ids"] for row in selection)
+    test_no_cve = sum(not row["cve_ids"] for row in test)
+    duplicate_cves = sum(count > 1 for count in cve_counts.values())
+    cve_dedup_sensitivity = [
+        {
+            "cohort": "selection",
+            "advisories_before": len(selection),
+            "advisories_after_cve_deduplication": len(selection),
+            "advisories_without_cve": selection_no_cve,
+            "duplicate_cves": duplicate_cves,
+            "point_estimates_changed": False,
+        },
+        {
+            "cohort": "later",
+            "advisories_before": len(test),
+            "advisories_after_cve_deduplication": len(test),
+            "advisories_without_cve": test_no_cve,
+            "duplicate_cves": duplicate_cves,
+            "point_estimates_changed": False,
+        },
+    ]
 
     publishable = [{key: value for key, value in row.items()} for row in evidence]
     write_csv(OUT / "advisory_evidence.csv", publishable)
@@ -300,6 +507,10 @@ def main() -> None:
     write_csv(TABLES / "revision_real_gate_frontier.csv", frontier)
     write_csv(TABLES / "revision_real_gate_baselines.csv", baselines)
     write_csv(TABLES / "revision_real_gate_temporal.csv", temporal)
+    write_csv(TABLES / "revision_real_gate_cohort_sensitivity.csv", cohort_sensitivity)
+    write_csv(TABLES / "revision_real_gate_budget_baselines.csv", budgets)
+    write_csv(TABLES / "revision_real_gate_latent_positive_sensitivity.csv", latent_positive_sensitivity(selected_rows))
+    write_csv(TABLES / "revision_real_gate_cve_dedup_sensitivity.csv", cve_dedup_sensitivity)
     plot_frontier(frontier, selected_rows, baselines)
 
     provenance = {
@@ -310,12 +521,25 @@ def main() -> None:
         "selection_kev": sum(row["label"] for row in selection),
         "test_cases": len(test),
         "test_kev": sum(row["label"] for row in test),
+        "test_2023_2024_cases": len(mature_test),
+        "test_2023_2024_kev": sum(row["label"] for row in mature_test),
+        "selection_unique_cves": len(selection_cves),
+        "test_unique_cves": len(test_cves),
+        "selection_test_cve_overlap": len(selection_cves & test_cves),
+        "maximum_advisories_per_cve": max(cve_counts.values(), default=0),
+        "duplicate_cves": duplicate_cves,
+        "selection_advisories_without_cve": selection_no_cve,
+        "test_advisories_without_cve": test_no_cve,
+        "epss_snapshot_sha256": sha256(EPSS_INPUT),
+        "epss_matched_test_cases": len(epss_matched),
+        "epss_matched_test_kev": sum(row["label"] for row in epss_matched),
         "train_through": TRAIN_THROUGH,
         "test_from": TEST_FROM,
         "normalization": "selection-cohort p95, clipped to [0,1]",
         "stage_scales": scales,
         "outcome_fields_excluded_from_evidence": ["kev_linked", "kev_date_added", "kev_due_date", "publication_to_kev_days", "known_ransomware_use"],
-        "interpretation": "retrospective advisory-level CI attention audit; not project reachability or prospective exploit prediction",
+        "advisory_loss": "alpha * missed observed-KEV risk + beta * review share; no false-block term",
+        "interpretation": "retrospective publication-cohort advisory-prioritization audit; not project-level CI validation, as-of-time validation, reachability, or prospective exploit prediction",
     }
     (OUT / "dataset_provenance.json").write_text(json.dumps(provenance, indent=2), encoding="utf-8")
     print(json.dumps(provenance, indent=2))

@@ -570,7 +570,7 @@ def severity_threshold_matrix(faults: list[dict], evidence: list[dict], threshol
     return rows
 
 
-def cost_rows(threshold_rows: list[dict]) -> list[dict]:
+def cost_rows(threshold_rows: list[dict], total_review_burden: float) -> list[dict]:
     scenarios = [
         ("risk-averse", 1.00, 0.10, 0.10),
         ("balanced", 0.65, 0.35, 0.15),
@@ -578,11 +578,10 @@ def cost_rows(threshold_rows: list[dict]) -> list[dict]:
         ("false-block-sensitive", 0.45, 0.25, 1.20),
     ]
     rows: list[dict] = []
-    max_review_load = max(r["blocked_changes"] * r["mean_adjudication"] for r in threshold_rows)
     for name, escaped_weight, review_weight, bad_block_weight in scenarios:
         best = None
         for r in threshold_rows:
-            review_load = (r["blocked_changes"] * r["mean_adjudication"]) / max_review_load
+            review_load = (r["blocked_changes"] * r["mean_adjudication"]) / max(1e-12, total_review_burden)
             loss = (
                 escaped_weight * r["escaped_risk_share"]
                 + review_weight * review_load
@@ -666,7 +665,7 @@ def train_test_rows(changes: list[dict], faults: list[dict], evidence: list[dict
     train_ev = [ev_by_id[c["change_id"]] for c in train_changes]
     test_ev = [ev_by_id[c["change_id"]] for c in test_changes]
     train_thresholds = evaluate_thresholds(train_changes, train_faults, train_ev)
-    costs = cost_rows(train_thresholds)
+    costs = cost_rows(train_thresholds, sum(row["adjudication_items"] for row in train_ev))
     selected = {c["scenario"]: c["threshold"] for c in costs}
     rows = []
     for scenario, threshold in selected.items():
@@ -756,18 +755,17 @@ def capacity_by_threshold_rows(changes: list[dict], faults: list[dict], evidence
     return rows
 
 
-def cost_loss_curve_rows(threshold_rows: list[dict]) -> list[dict]:
+def cost_loss_curve_rows(threshold_rows: list[dict], total_review_burden: float) -> list[dict]:
     scenarios = [
         ("risk-averse", 1.00, 0.10, 0.10),
         ("balanced", 0.65, 0.35, 0.15),
         ("review-limited", 0.32, 0.95, 0.12),
         ("false-block-sensitive", 0.45, 0.25, 1.20),
     ]
-    max_review_load = max(r["blocked_changes"] * r["mean_adjudication"] for r in threshold_rows)
     rows = []
     for name, escaped_weight, review_weight, bad_block_weight in scenarios:
         for r in threshold_rows:
-            review_load = (r["blocked_changes"] * r["mean_adjudication"]) / max_review_load
+            review_load = (r["blocked_changes"] * r["mean_adjudication"]) / max(1e-12, total_review_burden)
             rows.append(
                 {
                     "scenario": name,
@@ -1406,7 +1404,8 @@ def main() -> None:
     period_fault_mix = period_fault_mix_rows(faults)
     capacity = capacity_rows(changes, faults, evidence, threshold_focus)
     severity = severity_rows(faults, evidence, threshold_focus)
-    costs = cost_rows(thresholds)
+    total_review_burden = sum(row["adjudication_items"] for row in evidence)
+    costs = cost_rows(thresholds, total_review_burden)
     stress = stress_profile_rows(changes, faults, threshold_focus)
     train_test = train_test_rows(changes, faults, evidence)
     domain_matrix = threshold_group_matrix(changes, faults, evidence, "domain")
@@ -1415,7 +1414,7 @@ def main() -> None:
     severity_threshold = severity_threshold_matrix(faults, evidence)
     stage_fault = stage_fault_coverage_rows(changes, faults)
     capacity_threshold = capacity_by_threshold_rows(changes, faults, evidence)
-    cost_loss_curves = cost_loss_curve_rows(thresholds)
+    cost_loss_curves = cost_loss_curve_rows(thresholds, total_review_burden)
     bootstrap = bootstrap_rows(changes, faults, evidence)
     write_outputs(changes, faults, evidence, thresholds, ablations, domain, ctype, period, fault_mix, period_fault_mix, capacity, severity, costs, stress, train_test, domain_matrix, period_matrix, stress_matrix, severity_threshold, stage_fault, capacity_threshold, cost_loss_curves, bootstrap)
     print(json.dumps(json.loads((RESULTS_DIR / "summary.json").read_text()), indent=2))
