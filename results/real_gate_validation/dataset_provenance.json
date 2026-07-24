@@ -6,6 +6,18 @@
   "selection_kev": 77,
   "test_cases": 18016,
   "test_kev": 47,
+  "test_2023_2024_cases": 6817,
+  "test_2023_2024_kev": 17,
+  "selection_unique_cves": 13105,
+  "test_unique_cves": 15758,
+  "selection_test_cve_overlap": 0,
+  "maximum_advisories_per_cve": 1,
+  "duplicate_cves": 0,
+  "selection_advisories_without_cve": 1160,
+  "test_advisories_without_cve": 2258,
+  "epss_snapshot_sha256": "45049dff48398eecd5ded28d282119f506e64010c0e3630b8f060ff63571eb8c",
+  "epss_matched_test_cases": 15305,
+  "epss_matched_test_kev": 47,
   "train_through": 2022,
   "test_from": 2023,
   "normalization": "selection-cohort p95, clipped to [0,1]",
@@ -24,5 +36,6 @@
     "publication_to_kev_days",
     "known_ransomware_use"
   ],
-  "interpretation": "retrospective advisory-level CI attention audit; not project reachability or prospective exploit prediction"
+  "advisory_loss": "alpha * missed observed-KEV risk + beta * review share; no false-block term",
+  "interpretation": "retrospective publication-cohort advisory-prioritization audit; not project-level CI validation, as-of-time validation, reachability, or prospective exploit prediction"
 }

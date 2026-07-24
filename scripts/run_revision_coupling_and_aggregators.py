@@ -300,7 +300,7 @@ def plot_coupling(rows: list[dict]) -> None:
     lows = [100 * (row["blocked_risk_mean"] - row["blocked_risk_p05"]) for row in rows]
     highs = [100 * (row["blocked_risk_p95"] - row["blocked_risk_mean"]) for row in rows]
     ax.barh(labels, means, xerr=[lows, highs], color="#4C78A8", alpha=0.85, capsize=3)
-    ax.set_xlabel("Blocked risk at threshold 5 (%)")
+    ax.set_xlabel("Held-change risk coverage at threshold 5 (%)")
     ax.set_xlim(0, 101)
     ax.grid(axis="x", alpha=0.25)
     fig.tight_layout()
@@ -316,7 +316,7 @@ def plot_aggregators(rows: list[dict]) -> None:
         y = 100 * row["test_blocked_risk_share_mean"]
         ax.scatter(x, y, s=60, label=row["method"].replace("_", " "))
     ax.set_xlabel("Reviewed changes in held-out periods (%)")
-    ax.set_ylabel("Blocked risk in held-out periods (%)")
+    ax.set_ylabel("Held-change risk coverage in held-out periods (%)")
     ax.set_xlim(0, 101)
     ax.set_ylim(61, 101)
     ax.grid(alpha=0.25)

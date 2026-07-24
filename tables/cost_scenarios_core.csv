@@ -1,5 +1,5 @@
 scenario,threshold,expected_loss,blocked_risk_pct,mean_adjudication,bad_block_rate_pct,review_load_pct
-risk-averse,3,0.1026,99.88,2.0,2.61,98.73
-balanced,5,0.3485,99.35,2.039,0.29,98.26
-review-limited,25,0.5883,38.94,3.071,0.0,41.36
-false-block-sensitive,5,0.252,99.35,2.039,0.29,98.26
+risk-averse,3,0.1023,99.88,2.0,2.61,98.42
+balanced,5,0.3475,99.35,2.039,0.29,97.95
+review-limited,25,0.5871,38.94,3.071,0.0,41.23
+false-block-sensitive,5,0.2513,99.35,2.039,0.29,97.95

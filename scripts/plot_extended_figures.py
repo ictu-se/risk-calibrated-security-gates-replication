@@ -44,7 +44,7 @@ def plot_baseline_threshold_ci() -> None:
     ax.plot(x, mean, marker="o", linewidth=2.2, color="#4c78a8", label="Mean")
     ax.fill_between(x, low, high, color="#4c78a8", alpha=0.20, label="p05-p95")
     ax.set_xlabel("Gate threshold")
-    ax.set_ylabel("Blocked risk (%)")
+    ax.set_ylabel("Held-change risk coverage (%)")
     ax.set_ylim(78, 101.5)
     ax.grid(alpha=0.25)
     ax.legend(frameon=False)
@@ -62,7 +62,7 @@ def plot_stress_t5_ci() -> None:
     ax.errorbar(means, y, xerr=[low_err, high_err], fmt="o", color="#4c78a8", ecolor="#9ecae9", capsize=3)
     ax.set_yticks(y)
     ax.set_yticklabels([label(row["profile"]) for row in rows], fontsize=8)
-    ax.set_xlabel("Blocked risk at threshold 5 (%)")
+    ax.set_xlabel("Held-change risk coverage at threshold 5 (%)")
     ax.set_xlim(82, 101)
     ax.grid(axis="x", alpha=0.25)
     ax.set_title("Compound stress widens the lower tail of risk coverage")
@@ -99,7 +99,7 @@ def plot_stage_ablation_ci() -> None:
     ax.set_yticks(y)
     ax.set_yticklabels([label(row["configuration"]) for row in rows], fontsize=8)
     ax.invert_yaxis()
-    ax.set_xlabel("Blocked-risk loss at threshold 5 (%)")
+    ax.set_xlabel("Held-change risk coverage loss at threshold 5 (%)")
     ax.grid(axis="x", alpha=0.25)
     ax.set_title("Stage-removal effects across seeded campaigns")
     save(fig, "extended_stage_ablation_ci")
@@ -111,7 +111,7 @@ def plot_selection_frequency() -> None:
     profiles = ["baseline", "compound-drift", "high-noise-low-signal", "strict-adjudication"]
     selected = [row for row in rows if row["scenario"] in scenarios and row["profile"] in profiles]
     thresholds = sorted({int(row["selected_threshold"]) for row in selected})
-    fig, axes = plt.subplots(2, 2, figsize=(9.6, 7.0), sharey=True)
+    fig, axes = plt.subplots(2, 2, figsize=(10.8, 8.2), sharey=True)
     axes = axes.ravel()
     for ax, scenario in zip(axes, scenarios):
         bottom = [0.0 for _ in profiles]
@@ -122,17 +122,17 @@ def plot_selection_frequency() -> None:
                 vals.append(100 * f(match["share"]) if match else 0.0)
             ax.bar(range(len(profiles)), vals, bottom=bottom, label=f"t={threshold}")
             bottom = [bottom[i] + vals[i] for i in range(len(vals))]
-        ax.set_title(label(scenario), fontsize=11)
+        ax.set_title(label(scenario), fontsize=13)
         ax.set_xticks(range(len(profiles)))
-        ax.set_xticklabels([label(profile) for profile in profiles], rotation=30, ha="right", fontsize=9)
-        ax.tick_params(axis="y", labelsize=9)
+        ax.set_xticklabels([label(profile) for profile in profiles], rotation=24, ha="right", fontsize=11)
+        ax.tick_params(axis="y", labelsize=11)
         ax.grid(axis="y", alpha=0.20)
-    axes[0].set_ylabel("Selection frequency (%)", fontsize=10)
-    axes[2].set_ylabel("Selection frequency (%)", fontsize=10)
+    axes[0].set_ylabel("Selection frequency (%)", fontsize=12)
+    axes[2].set_ylabel("Selection frequency (%)", fontsize=12)
     handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, frameon=False, loc="upper center", ncol=min(5, len(thresholds)), fontsize=10)
-    fig.suptitle("Cost-based threshold choice varies under severe stress", y=0.96, fontsize=12)
-    fig.tight_layout(rect=(0, 0, 1, 0.88))
+    fig.legend(handles, labels, frameon=False, loc="upper center", ncol=min(5, len(thresholds)), fontsize=11)
+    fig.suptitle("Cost-based threshold choice varies under severe stress", y=0.97, fontsize=14)
+    fig.tight_layout(rect=(0, 0, 1, 0.89))
     save(fig, "extended_threshold_selection_frequency")
 
 

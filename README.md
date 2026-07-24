@@ -66,8 +66,12 @@ python scripts/run_real_ghsa_kev_gate.py
 The script excludes withdrawn advisories, links CVE aliases exactly to CISA
 KEV, freezes scaling and threshold selection on advisories published through
 2022, and evaluates on the 2023--2026 cohort. KEV membership, KEV dates,
-ransomware status, and publication-to-KEV timing are excluded from every score.
-They are used only after scoring to define the observed outcome and risk weight.
+ransomware status, and publication-to-KEV timing are excluded from every
+predictor score. KEV linkage is used as the earlier-cohort outcome for combiner
+fitting and cost-sensitive threshold selection and as the held-out outcome for
+evaluation. Ransomware status is used only to define the outcome risk weight.
+This is an advisory-prioritization audit, not direct validation of project-level
+CI changes.
 
 ## Interface feasibility
 

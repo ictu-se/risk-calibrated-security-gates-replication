@@ -1,0 +1,3 @@
+cohort,advisories_before,advisories_after_cve_deduplication,advisories_without_cve,duplicate_cves,point_estimates_changed
+selection,14265,14265,1160,0,False
+later,18016,18016,2258,0,False

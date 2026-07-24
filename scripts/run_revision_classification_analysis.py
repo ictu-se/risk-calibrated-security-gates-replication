@@ -131,6 +131,46 @@ def prevalence_rows() -> list[dict]:
     return rows
 
 
+def prevalence_threshold_rows() -> list[dict]:
+    """Re-select thresholds after transporting expected operational rates."""
+    profiles = cost_coefficients()
+    by_threshold: dict[int, list[dict[str, float]]] = defaultdict(list)
+    for raw in read_csv(SEEDED):
+        if raw["profile"] != "baseline":
+            continue
+        by_threshold[int(float(raw["threshold"]))].append({
+            "recall": float(raw["change_recall"]),
+            "fpr": float(raw["bad_block_rate"]),
+            "escaped_risk": float(raw["escaped_risk_share"]),
+        })
+    outputs = []
+    for prevalence in PREVALENCES[:-1]:
+        for profile in profiles:
+            choices = []
+            for threshold, items in by_threshold.items():
+                recall = mean(item["recall"] for item in items)
+                fpr = mean(item["fpr"] for item in items)
+                escaped_risk = mean(item["escaped_risk"] for item in items)
+                review_share = recall * prevalence + fpr * (1.0 - prevalence)
+                false_block_share = fpr * (1.0 - prevalence)
+                loss = (
+                    profile["escaped_risk_weight"] * escaped_risk
+                    + profile["review_load_weight"] * review_share
+                    + profile["bad_block_weight"] * false_block_share
+                )
+                choices.append((loss, threshold, review_share, false_block_share))
+            loss, threshold, review_share, false_block_share = min(choices)
+            outputs.append({
+                "target_prevalence": prevalence,
+                "profile": profile["profile"],
+                "selected_threshold": threshold,
+                "expected_loss": round(loss, 8),
+                "expected_review_share": round(review_share, 8),
+                "expected_false_block_share": round(false_block_share, 8),
+            })
+    return outputs
+
+
 def validate_ablation() -> list[dict]:
     rows = read_csv(ABLATION)
     names = [row["configuration"] for row in rows]
@@ -259,17 +299,20 @@ def main() -> None:
     FIGURES.mkdir(parents=True, exist_ok=True)
     confusion = confusion_rows()
     prevalence = prevalence_rows()
+    prevalence_thresholds = prevalence_threshold_rows()
     ablation = validate_ablation()
     paired_ablation = paired_ablation_rows()
     deployed = deployed_confusion_rows()
     write_csv(TABLES / "revision_confusion_by_threshold.csv", confusion)
     write_csv(TABLES / "revision_prevalence_transport.csv", prevalence)
+    write_csv(TABLES / "revision_prevalence_threshold_selection.csv", prevalence_thresholds)
     write_csv(TABLES / "revision_ablation_classification.csv", ablation)
     write_csv(TABLES / "revision_paired_ablation_differences.csv", paired_ablation)
     write_csv(TABLES / "revision_case_study_classification.csv", deployed)
     write_csv(TABLES / "revision_cost_coefficients.csv", cost_coefficients())
     write_csv(OUT / "confusion_by_threshold.csv", confusion)
     write_csv(OUT / "prevalence_transport.csv", prevalence)
+    write_csv(OUT / "prevalence_threshold_selection.csv", prevalence_thresholds)
     plot_pr(confusion)
     plot_prevalence(prevalence)
     print(f"wrote {len(confusion)} threshold rows and {len(prevalence)} prevalence rows")
